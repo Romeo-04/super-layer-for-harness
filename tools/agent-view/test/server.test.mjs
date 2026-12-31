@@ -46,14 +46,21 @@ test('nothing is read while no page is open, and a new page gets fresh agents', 
   const again = await listen(); await again.until(1); assert.ok(again.got[0].agents[0].n > still);
 });
 
+test('a page that closes during a reading ends the readings too', async (t) => {
+  let n = 0; const { listen } = await served(t, async () => { n++; await wait(60); return { at: n, agents: [] }; });
+  const page = await listen(); await wait(20); page.stop(); await wait(200); assert.equal(n, 1);
+});
+
 test('a reading that fails does not stop the view', async (t) => {
   let n = 0; t.mock.method(console, 'error', () => {});
   const { listen } = await served(t, async () => { if (++n < 3) throw new Error('busy'); return { at: n, agents: [{ id: 'a' }] }; });
   assert.deepEqual((await (await listen()).until(1))[0].ids, ['a']);
 });
 
-test('after the quick first answer, a reading that fails is not tried again without a pause', async (t) => {
-  let n = 0; t.mock.method(console, 'error', () => {});
-  const { listen } = await served(t, async (only) => { n++; if (!only) throw new Error('busy'); return { at: 1, agents: [] }; }, 100);
-  await (await listen()).until(1); await wait(350); assert.ok(n > 2 && n < 7, `${n} readings`);
+test('a reading that fails is not tried again without a pause, also when the quick first one fails', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  await Promise.all(['the full one', 'both'].map(async (fails) => {
+    let n = 0; const { listen } = await served(t, async (only) => { n++; if (!only || fails === 'both') throw new Error('busy'); return { at: 1, agents: [] }; }, 100);
+    await listen(); await wait(350); assert.ok(n > 2 && n < 7, `${fails}: ${n} readings`);
+  }));
 });
