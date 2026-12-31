@@ -49,6 +49,9 @@ function draught(figure, W, H, scale, top) {
   return place(figure, { x: leftOf(figure, W, scale) + line / 2, y: ground - 119 * scale, scale, from: down });
 }
 
+// How long a figure's whole way is, with the pen lifted in between.
+const whole = ({ strokes }) => Math.max(...strokes.map((s) => s.start + s.length));
+
 // The round badge that rides on the tip of a line. Its icon shows what the agent does; its ring turns while an action runs.
 export function badge() {
   const face = h('span', { class: 'face' }), el = h('span', { class: 'badge', 'aria-hidden': 'true' }, h('span', { class: 'ring' }), face);
@@ -102,12 +105,17 @@ export function board() {
     // The promise says whether a new figure was written to its end.
     async show(next, how = 'jump', wait = 0, ms = 780) {
       forks = next.forks ?? []; top = next.top ?? 0;
-      const mine = ++turn, same = next.figure === figure && next.look.wall === look?.wall, move = () => { time.go('H', next.H, 520, { ease: DOOR }); time.go('scale', next.scale, 520, { ease: DOOR }); };
+      const mine = ++turn, same = next.figure === figure && next.look.wall === look?.wall, move = (ms, ease) => { time.go('H', next.H, 520, { ease: DOOR }); time.go('scale', next.scale, ms, { ease }); };
       if (how === 'jump' || calm()) { ({ figure, look } = next); time.set({ share: 1, H: next.H, scale: next.scale, pulse: 1 }); return false; }
-      if (same) { if (v.H !== next.H || v.scale !== next.scale) move(); else time.set({}); if (v.share < 1) time.go('share', 1, 700, { ease: HAND }); return false; }
-      if (figure && how !== 'write') { await time.go('share', 0.12, 200, { ease: EVEN }); if (mine !== turn) return false; }
+      if (same) { if (v.H !== next.H || v.scale !== next.scale) move(520, DOOR); else time.set({}); if (v.share < 1) time.go('share', 1, 700, { ease: HAND }); return false; }
+      let begin = { share: 0, H: next.H, scale: next.scale };
+      if (figure && how !== 'write') {
+        move(200, EVEN);
+        await time.go('share', 0.12, 200, { ease: EVEN }); if (mine !== turn) return false;
+        begin = { share: v.share * whole(picture) / whole(draught(next.figure, W, v.H, v.scale, top)) }; // every figure begins with the same way down, so the badge stays where it is
+      }
       ({ figure, look } = next);
-      time.set({ share: figure && how !== 'write' ? 0.12 : 0, H: next.H, scale: next.scale, pulse: 1 });
+      time.set({ ...begin, pulse: 1 });
       return time.go('share', 1, ms, { ease: HAND, wait });
     },
     pulse() { if (!calm() && v.share === 1) { v.pulse = 0; time.go('pulse', 1, 620, { ease: OUT }); } },
