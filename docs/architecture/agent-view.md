@@ -285,9 +285,13 @@ second. Nothing stays half done, because nothing is written.
 
 Cost: the round with this change took 11 ms and 11 calls to the disk, a round without a change 2.5 ms
 and 5 calls. With the real sessions of one computer a round takes 13 to 17 ms. That is 2 to 6 % of one
-processor core while a page is open, 0.2 % while none is, and 60 to 80 MB of memory. The cost grows with
-the number of open agents and with what they add, not with the length of their transcripts. Git runs
-beside it: at most three processes for a busy project every six seconds.
+processor core while a page is open and 0.2 % while none is. The cost grows with the number of open
+agents and with what they add, not with the length of their transcripts. Git runs beside it: at most
+three processes for a busy project every six seconds.
+
+Memory: about 70 MB at the start and 130 MB after a quarter of an hour. A busy day in fast motion (six
+agents, 4,800 records in 47 seconds) brought it to 190 MB, and there it stayed. What the server keeps was
+10 MB all the time. The rest waits to be cleared.
 
 ## Why this shape
 
