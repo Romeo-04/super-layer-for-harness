@@ -238,6 +238,7 @@ stretches of work in `f.spans`:
 | Line in the transcript | What it means |
 |---|---|
 | A message, from you or from another agent, or the news that a task in the background has ended | Work begins |
+| Your answer to its question | Work begins. The time since the question was a wait |
 | A command such as `/exit`, or the summary of a shortened chat | Nothing |
 | Thinking that ends the turn (`end_turn`) | Nothing yet. The words follow, up to 25 seconds later |
 | Words that end the turn, or `[Request interrupted …]` | Work ends |

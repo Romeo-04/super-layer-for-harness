@@ -94,7 +94,7 @@ function busyAt(f, t) { if (!f.turn) f.spans.push(f.turn = [t, t]); f.turn[1] = 
 
 function heard(f, r, t) {
   const content = r.message?.content, blocks = Array.isArray(content) ? content : [{ type: 'text', text: content ?? '' }];
-  for (const b of blocks) if (b.type === 'tool_result') { busyAt(f, t); finished(f, b, r.toolUseResult, t); }
+  for (const b of blocks) if (b.type === 'tool_result') { if (f.open.get(b.tool_use_id)?.kind === 'ask') f.turn = null; busyAt(f, t); finished(f, b, r.toolUseResult, t); } // the time until the answer was no work
   const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
   if (text.startsWith('[Request interrupted')) { f.turn = null; f.over = 'stopped'; return; }
   const note = r.origin?.kind === 'task-notification' || text.startsWith('<task-notification'), asked = note || r.isMeta || r.isCompactSummary || r.promptSource === 'system' ? '' : request(text);

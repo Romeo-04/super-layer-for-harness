@@ -91,6 +91,11 @@ test('an answer in two pieces ends the turn with its words, not with the thinkin
   assert.deepEqual([f.over, f.spans.map(([a, b]) => (b - a) / 1e3)], ['answered', [20]]);
 });
 
+test('the time until the person answers a question is a wait, not work', async () => {
+  const f = await read(user(100, 'One'), call(90, 'q', 'AskUserQuestion', { questions: [{ question: 'Which port?', options: [] }] }), result(30, 'q'), says(20, 'Done'));
+  assert.deepEqual(ago(f.spans), [[100, 90], [30, 20]]);
+});
+
 test('every message starts a stretch of work at once, but a command or a summary does not', async () => {
   const before = [user(100, 'One'), says(80, 'Done')], over = async (...more) => { const f = await read(...before, ...more); return [f.over, ago(f.spans)]; };
   assert.deepEqual(await over(user(50, 'Look at the refunds too', { isMeta: true, origin: { kind: 'coordinator' } })), ['', [[100, 80], [50, 50]]]);
