@@ -131,7 +131,7 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .bits .detail { white-space: nowrap; } .bits [data-key="more"] .name { font-weight: 400; }
 :is([data-part="rules"], [data-part="files"], [data-part="helpers"]) .bits { display: grid; }
 .kid button { display: flex; align-items: center; gap: 8px; min-height: 34px; max-width: 100%; }
-.kid canvas { flex: none; } [data-stacked] .kid button { min-height: 44px; }
+.kid canvas { flex: none; } .kid .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; } [data-part="helpers"] .bits { row-gap: 8px; } [data-stacked] .kid button { min-height: 44px; }
 .steps { display: flex; gap: 3px; height: 15px; margin-top: 10px; }
 .steps i { flex: 0 1 24px; box-shadow: inset 0 0 0 1.5px currentColor; opacity: 0.6; }
 .steps [data-state="done"] { background: linear-gradient(var(--s0) 33.3%, var(--s1) 33.3% 66.6%, var(--s2) 66.6%); box-shadow: none; opacity: 1; }
@@ -144,7 +144,7 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .map:not([data-stacked]) .in { grid-template-columns: repeat(2, auto); justify-content: start; column-gap: 24px; } .map .in > :is(.parent, h1, .about) { grid-column: 1 / -1; }
 /* A low window: the parts keep their numbers and drop the line that explains them. */
 [data-low] .uses .field { padding-block: 8px; } [data-low] :is(.uses, [data-part="rules"]) .note { display: none; }
-[data-low] .told .field { padding-block: 14px 10px; } [data-low] .field .text { -webkit-line-clamp: 2; }
+[data-low] .told .field { padding-block: 14px 10px; } [data-low] .field .text { -webkit-line-clamp: 2; } [data-low] .kid .name { -webkit-line-clamp: 1; } [data-low] [data-part="helpers"] .bits { row-gap: 0; }
 /* One column: the line runs down at the left, and the parts it can use are stations on it. */
 .map[data-stacked] { --text: 104px; } .map[data-stacked][data-narrow] { --text: 68px; }
 [data-stacked] .parts { grid-template-columns: minmax(0, 1fr); }
