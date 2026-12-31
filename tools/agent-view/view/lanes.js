@@ -1,6 +1,6 @@
 // The Timeline without a page: which agents get a lane, where their steps and helpers stand on the clock, and what to
 // say about them. The drawing is in time.js.
-import { STATUS, allDone, finished, isLive, many, say, span, standing, stepsOf, took } from './parts.js';
+import { STATUS, allDone, finished, isLive, many, runsOf, say, span, standing, stepsOf, took } from './parts.js';
 
 const MIN = 60e3, clock = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
 export const RANGES = [30, 60, 180, 720].map((n) => n * MIN);
@@ -175,16 +175,21 @@ export function stepWords(s, i) {
   const state = { blocked: 'It cannot go on', now: s.startedAt ? `Since ${timeOf(s.startedAt)}` : 'In progress', todo: 'Not started yet', done: `Done${s.doneAt ? ` at ${timeOf(s.doneAt)}` : ''}${took(s) && `, after ${took(s)}`}` }[s.state];
   return [`Step ${i + 1}: ${s.text}`, state, s.acts ? `${many(s.acts, 'action')}${s.failed ? `, ${many(s.failed, 'failed check')}` : ''}` : ''].filter(Boolean);
 }
-export const helperWords = (k, now) => [k.name, k.type && `Helper of the type ${k.type}`, isLive(k) ? `Works for ${span(now - k.started)}: ${say(k.now) || 'thinking'}` : `${timeOf(k.started)}, for ${span(k.last - k.started)}`, k.status === 'closed' && STATUS.closed].filter(Boolean);
+// A helper can rest for an hour and be sent back to work. Only the work counts.
+export function helperWords(k, now) {
+  const runs = runsOf(k, now), [from, to] = runs.at(-1);
+  const long = isLive(k) ? `Works for ${span(to - from)}: ${say(k.now) || 'thinking'}` : runs.length > 1 ? `${timeOf(runs[0][0])} to ${timeOf(to)}, ${span(runs.reduce((n, [a, b]) => n + b - a, 0))} of work` : `${timeOf(from)}, for ${span(to - from)}`;
+  return [k.name, k.type && `Helper of the type ${k.type}`, long, k.status === 'closed' && STATUS.closed].filter(Boolean);
+}
 
 // The same as a list, newest first: everyone who cannot see the lines, or wants the exact time, reads this.
 export function eventsOf(lanes, from, now) {
   const out = [];
   for (const { agent, helpers } of lanes) {
     const add = (t, text, long = '') => t >= from && t <= now && out.push({ t, id: agent.id, name: agent.name, text, long });
-    (agent.spans ?? []).forEach(([a, b], i, all) => { const runs = agent.status === 'working' && i === all.length - 1; add(a, i || a > agent.started + MIN ? 'Went on' : 'Started', span((runs ? now : b) - a)); if (!runs && i < all.length - 1) add(b, 'Waited', span(all[i + 1][0] - b)); });
+    runsOf(agent, now).forEach(([a, b], i, all) => { add(a, i || a > agent.started + MIN ? 'Went on' : 'Started', span(b - a)); if (all[i + 1]) add(b, 'Waited', span(all[i + 1][0] - b)); });
     stepsOf(agent).forEach((s, i) => s.state === 'done' && add(s.doneAt, `Step ${i + 1} done: ${s.text}`, took(s)));
-    for (const k of helpers) { add(k.started, `${isLive(k) ? 'Helper at work' : 'Helper'}: ${k.name}`, span((isLive(k) ? now : k.last) - k.started)); if (k.status === 'closed') add(k.last, `Helper closed: ${k.name}`); }
+    for (const k of helpers) { runsOf(k, now).forEach(([a, b], i, all) => add(a, `${isLive(k) && !all[i + 1] ? 'Helper at work' : i ? 'Helper went on' : 'Helper'}: ${k.name}`, span(b - a))); if (k.status === 'closed') add(k.last, `Helper closed: ${k.name}`); }
     if (agent.status === 'needs') add(agent.ask?.t ?? agent.last, `Asked you: ${agent.ask?.questions?.[0]?.question ?? 'a question'}`, span(now - (agent.ask?.t ?? agent.last)));
     if (agent.status === 'closed') add(agent.last, STATUS.closed);
   }

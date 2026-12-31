@@ -10,6 +10,14 @@ const agent = (id, spans, o = {}) => ({ id, kind: 'main', status: 'closed', name
 const plan = (...steps) => ({ steps: steps.map(([state, from, to]) => ({ state, text: 'x', startedAt: from == null ? undefined : ago(from), doneAt: to == null ? undefined : ago(to) })) });
 const names = ({ lanes }) => lanes.map((l) => l.agent.id).join(' ');
 
+test('a helper that rested between two jobs tells only how long it worked', () => {
+  const kid = (spans, status) => agent('kid', spans, { status }), told = (k) => helperWords(k, NOW).at(-1), twice = [[60, 50], [9, 4]];
+  assert.equal(told(kid([[9, 4]], 'done')), `${timeOf(ago(9))}, for 5 min`);
+  assert.equal(told(kid(twice, 'done')), `${timeOf(ago(60))} to ${timeOf(ago(4))}, 15 min of work`);
+  assert.equal(told(kid(twice, 'working')), 'Works for 9 min: thinking');
+  assert.deepEqual(eventsOf([{ agent: agent('main', []), helpers: [kid(twice, 'done')] }], ago(90), NOW).filter((e) => /kid/.test(e.text)).map((e) => [e.t, e.text, e.long]), [[ago(9), 'Helper went on: kid', '5 min'], [ago(60), 'Helper: kid', '10 min']]);
+});
+
 test('a helper that was stopped says so, in its own words and in the list', () => {
   const kid = agent('kid', [[9, 4]]);
   assert.deepEqual(helperWords(kid, NOW).slice(-2), [`${timeOf(ago(9))}, for 5 min`, 'Closed']);

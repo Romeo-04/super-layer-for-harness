@@ -6,7 +6,7 @@ import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange,
 import { fit, fits, pointAt, ribbon, stroke, trace, way } from './line.js';
 import { CSS, DOOR, HAND, burst, calm, clock } from './motion.js';
 import { lookOf } from './paint.js';
-import { STATUS, doing, dress, h, headline, icon, isLive, many, put, say, stepsOf, sync } from './parts.js';
+import { STATUS, doing, dress, h, headline, icon, isLive, many, put, runsOf, say, stepsOf, sync } from './parts.js';
 
 const THIN = 0.28; // how wide a line is while its agent waits, as a share of its full width
 const MOVE = 520, NAMES = ['top', 'ground', 'row', 'line', 'pitch', 'in', 'mix', 'tint', 'out'];
@@ -26,9 +26,11 @@ const spotOf = (level, { before, column }) => (level > before ? 'line' : column 
 // The levels that a low lane marks: the start of the line and the top of each climb.
 const topsOf = ({ low, rises, before }) => { let top = low; return new Set([before, ...rises.map((r) => (top += r.up))]); };
 // A ribbon with a width of its own at every point. The middle stripe goes first and a little wider, so no seam shows.
-function brush(ctx, points, widths, stripes) {
+// wall: the colour of an edge around it, for a ribbon that runs over others.
+function brush(ctx, points, widths, stripes, wall) {
   const edge = (share, more, back) => { for (let j = 0; j < points.length; j++) { const i = back ? points.length - 1 - j : j, p = points[i], off = widths[i] * share + more; ctx.lineTo(p.x + p.nx * off, p.y + p.ny * off); } };
   const lay = (a, b, more, colour) => { ctx.beginPath(); edge(a, -more); edge(b, more, true); ctx.fillStyle = colour; ctx.fill(); };
+  if (wall) lay(-0.5, 0.5, 3, wall);
   lay(-1 / 6, 1 / 6, 0.75, stripes[1]); lay(1 / 6, 0.5, 0, stripes[0]); lay(-0.5, -1 / 6, 0, stripes[2]);
 }
 
@@ -189,11 +191,13 @@ export function timeline({ pick, begin = 'first', quick = false }) {
     rest.style.transform = `translateY(${v.rest}px)`;
   }
   // A helper leaves its agent's line, runs on its own track and comes back when it is done. A short one only hangs down.
+  // One that rested between two jobs is thin for that time, as the line of its agent is.
   // far: how far the line of its agent is drawn. Nothing hangs on a line that is not there yet.
   function hang(ctx, p, xOf, yAt, far, { ground, line, pitch }) {
-    const { k } = p, live = isLive(k), wide = Math.max(9, line / 3), y = ground + line / 2 + pitch * (v[`${k.id} row`] + 0.6), x0 = Math.max(-60, xOf(k.started)), x1 = live ? right : xOf(k.last), r = Math.min(20, (x1 - x0) / 2), grown = x0 > far + 1 ? 0 : v[`${k.id} in`], short = !live && r < 0.6 * wide;
-    const path = trace(short ? [[x0, yAt(x0)], [x0, y]] : live ? [[x0, yAt(x0)], [x0, y, Math.min(20, x1 - x0)], [x1, y]] : [[x0, yAt(x0)], [x0, y, r], [x1, y, r], [x1, yAt(x1)]]);
-    if (grown) { way(ctx, path, 0, path.length * grown); ctx.lineWidth = wide + 6; ctx.strokeStyle = p.look.wall; ctx.stroke(); ribbon(ctx, path, { width: wide, stripes: p.look.stripes }, grown); }
+    const { k } = p, live = isLive(k), runs = runsOf(k, Infinity), wide = Math.max(9, line / 3), y = ground + line / 2 + pitch * (v[`${k.id} row`] + 0.6), x0 = Math.max(-60, xOf(k.started)), x1 = live ? right : xOf(k.last), r = Math.min(20, (x1 - x0) / 2), grown = x0 > far + 1 ? 0 : v[`${k.id} in`], short = !live && r < 0.6 * wide;
+    const corners = short ? [[x0, yAt(x0)], [x0, y]] : live ? [[x0, yAt(x0)], [x0, y, Math.min(20, x1 - x0)], [x1, y]] : [[x0, yAt(x0)], [x0, y, r], [x1, y, r], [x1, yAt(x1)]];
+    if (grown && runs.length > 1) { const { points } = stroke(corners, 3), thick = swell(runs.map((run) => run.map(xOf)), wide), seen = points.slice(0, 1 + Math.ceil((points.length - 1) * grown)); brush(ctx, seen, seen.map((q) => thick(q.x)), p.look.stripes, p.look.wall); }
+    else if (grown) { const path = trace(corners); way(ctx, path, 0, path.length * grown); ctx.lineWidth = wide + 6; ctx.strokeStyle = p.look.wall; ctx.stroke(); ribbon(ctx, path, { width: wide, stripes: p.look.stripes }, grown); }
     Object.assign(p, { x: live ? x1 : short ? x0 : x1 - r, y, x0, x1, grown });
   }
   // One lane at this moment: its line, its helpers, its marks and its labels.
