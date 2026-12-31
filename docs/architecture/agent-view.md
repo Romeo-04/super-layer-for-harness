@@ -223,9 +223,11 @@ stateDiagram-v2
 
 Notice: no state is stored. `session()` (`read/agents.mjs:101`) works it out anew at every reading, and
 `helpersOf()` (`read/agents.mjs:115`) does it for the helpers. They look at the register, the last
-line of the transcript and the time since it grew. So a change that nobody saw does no harm. A helper
-is not in the register. It is `closed` when its agent is, or when it has written nothing for 10 minutes
-(an hour while an action is open).
+line of the transcript and the time since it grew. So a change that nobody saw does no harm.
+
+A helper is not in the register. It is `done` when its last line is an answer, or when Claude Code marks
+it as finished. It is `closed` when it was stopped, when its agent is closed, or when it has written
+nothing for 10 minutes (an hour while an action is open).
 
 ## Trace of one real request
 

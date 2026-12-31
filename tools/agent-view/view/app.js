@@ -28,7 +28,7 @@ function order() {
   const mains = state.agents.filter((a) => !a.parent).sort((a, b) => RANK[a.status] - RANK[b.status] || (isLive(a) ? b.started - a.started : b.last - a.last));
   // A closed group is one row. The agent you look at stays in sight.
   const group = (key, list, one, rowsOf) => { const open = opened.has(key); return [{ fold: key, open, text: many(list.length, one) }, ...list.filter((a) => open || a.id === chosen).flatMap(rowsOf)]; };
-  const rows = (m) => { const kids = state.agents.filter((k) => k.parent === m.id), done = kids.filter((k) => !isLive(k)), sub = (a) => ({ a, sub: true }); return [{ a: m }, ...kids.filter(isLive).map(sub), ...(done.length ? group(m.id, done, 'finished helper', sub) : [])]; };
+  const rows = (m) => { const kids = state.agents.filter((k) => k.parent === m.id), past = kids.filter((k) => !isLive(k)), sub = (a) => ({ a, sub: true }); return [{ a: m }, ...kids.filter(isLive).map(sub), ...(past.length ? group(m.id, past, past.every((k) => k.status === 'done') ? 'finished helper' : 'earlier helper', sub) : [])]; };
   const closed = mains.filter((m) => m.status === 'closed'), few = closed.length < 3;
   return [...mains.filter((m) => few || m.status !== 'closed').flatMap(rows), ...(few ? [] : group('closed', closed, 'closed agent', rows))];
 }

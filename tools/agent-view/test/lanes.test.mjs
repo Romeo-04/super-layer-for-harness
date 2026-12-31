@@ -2,13 +2,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { demo } from '../view/demo.js';
-import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, lanesOf, rangeFor, rangeName, riseOf, roomFor, rowsFor, seatsFor, shapeOf, stepWords, whatAt } from '../view/lanes.js';
+import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, helperWords, lanesOf, rangeFor, rangeName, riseOf, roomFor, rowsFor, seatsFor, shapeOf, stepWords, timeOf, whatAt } from '../view/lanes.js';
 import { pointAt, trace } from '../view/line.js';
 
 const MIN = 60e3, NOW = Date.UTC(2030, 4, 6, 12, 7), ago = (m) => NOW - m * MIN;
 const agent = (id, spans, o = {}) => ({ id, kind: 'main', status: 'closed', name: id, acts: [], spans: spans.map(([a, b]) => [ago(a), ago(b)]), started: ago(spans[0]?.[0] ?? 900), last: ago(spans.at(-1)?.[1] ?? 900), ...o });
 const plan = (...steps) => ({ steps: steps.map(([state, from, to]) => ({ state, text: 'x', startedAt: from == null ? undefined : ago(from), doneAt: to == null ? undefined : ago(to) })) });
 const names = ({ lanes }) => lanes.map((l) => l.agent.id).join(' ');
+
+test('a helper that was stopped says so, in its own words and in the list', () => {
+  const kid = agent('kid', [[9, 4]]);
+  assert.deepEqual(helperWords(kid, NOW).slice(-2), [`${timeOf(ago(9))}, for 5 min`, 'Closed']);
+  assert.deepEqual(eventsOf([{ agent: agent('main', []), helpers: [kid] }], ago(90), NOW).filter((e) => /kid/.test(e.text)).map((e) => [e.t, e.text]), [[ago(4), 'Helper closed: kid'], [ago(9), 'Helper: kid']]);
+});
 
 test('a lane is for whoever worked in the range, works now or is chosen, the oldest on top', () => {
   const all = [agent('new', [[9, 0]], { status: 'working' }), agent('old', [[300, 190]]), agent('late', [[50, 40]]), agent('open', [[400, 300]], { status: 'needs' }), agent('ancient', [])];

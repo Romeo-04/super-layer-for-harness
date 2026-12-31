@@ -57,8 +57,8 @@ test('the plan part names the step, all done, notes without steps, and no plan',
 });
 
 test('helpers that work stand first, then the one that finished last', () => {
-  const kid = (id, status, last) => ({ id, status, last, name: id }), { helpers } = contents(agent(), [kid('old', 'done', 1), kid('late', 'done', 5), kid('busy', 'working', 3)]);
-  assert.deepEqual([helpers.sum, helpers.items.map((k) => k.id), helpers.more], ['1 working, 2 finished', ['busy', 'late'], 1]);
+  const kid = (id, status, last) => ({ id, status, last, name: id }), { helpers } = contents(agent(), [kid('old', 'done', 1), kid('late', 'done', 5), kid('busy', 'working', 3), kid('stopped', 'closed', 2)]);
+  assert.deepEqual([helpers.sum, helpers.items.map((k) => k.id), helpers.more], ['1 working, 2 finished, 1 closed', ['busy', 'late'], 2]);
 });
 
 test('an agent with nothing yet still gets a sentence in every part', () => {

@@ -112,7 +112,7 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
       metas.set(file, meta);
       const f = await follow(file), quiet = Date.now() - f.mtime;
       if (quiet > recent) continue;
-      const status = meta.finished || f.over ? 'done' : closed || quiet > (f.open.size ? HOUR : 10 * MIN) ? 'closed' : 'working';
+      const status = meta.finished || f.over === 'answered' ? 'done' : closed || f.over || quiet > (f.open.size ? HOUR : 10 * MIN) ? 'closed' : 'working';
       out.push(await agent(f, { id: n.slice(0, -10), kind: 'sub', parent, type: meta.agentType, status, cwd: meta.worktreePath, name: meta.description ?? main.acts.find((a) => a.id === meta.toolUseId)?.label.replace(/^Handing over: /, '') ?? meta.agentType }));
     }
     return out;

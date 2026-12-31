@@ -29,7 +29,7 @@ const when = (event) => WHEN[event] ?? event.replace(/([a-z])([A-Z])/g, (_, a, b
 // Equal names become one. The one with the highest number stands first.
 const summed = (pairs) => [...pairs.reduce((m, [name, n]) => m.set(name, (m.get(name) ?? 0) + n), new Map())].sort((a, b) => b[1] - a[1]);
 const total = (pairs) => pairs.reduce((n, [, k]) => n + k, 0);
-const both = (a, one, b, two) => [a ? `${a} ${one}` : '', b ? `${b} ${two}` : ''].filter(Boolean).join(', ');
+const sums = (...pairs) => pairs.filter(([n]) => n).map((pair) => pair.join(' ')).join(', ');
 const some = (list, most, to) => ({ items: list.slice(0, most).map(to), more: Math.max(0, list.length - most) });
 const counted = ([name, n]) => ({ key: name, name, detail: String(n) });
 
@@ -52,16 +52,16 @@ export function contents(a, helpers = []) {
   const { rules, skills, servers, tools, checks, hooks, files } = a.harness;
   const known = summed(Object.entries(skills).map(([k, n]) => [k.split(':').pop(), n])).map(([k]) => k), used = summed(Object.entries(tools)), outside = summed(Object.entries(servers));
   const proof = a.acts.findLast((x) => x.kind === 'check' && !x.end), fired = summed(hooks.map((x) => [when(x.event), x.runs])), broke = hooks.reduce((n, x) => n + x.failed, 0);
-  const busy = helpers.filter(isLive), rest = helpers.filter((k) => !isLive(k)).sort((x, y) => y.last - x.last);
+  const busy = helpers.filter(isLive), rest = helpers.filter((k) => !isLive(k)).sort((x, y) => y.last - x.last), ended = rest.filter((k) => k.status === 'done').length;
   return {
     you: { note: a.status === 'needs' ? 'It waits for your answer' : a.kind === 'sub' ? 'From the agent that sent it' : 'What you asked for', text: a.request, none: a.kind === 'sub' ? 'Its task is not in its file yet' : 'No message yet' },
     rules: { note: 'Rules are always on. Skills open when needed.', ...some(ruleList(rules), 4, (x) => x), text: known.length ? `Skills it opened: ${known.slice(0, 6).join(', ')}${known.length > 6 ? ` and ${known.length - 6} more` : ''}` : '', none: known.length ? '' : 'No rules and no skills' },
     plan: planPart(a),
     tools: { sum: used.length ? many(total(used), 'use') : '', ...some(used, 5, counted), none: 'None used yet' },
-    files: { sum: both(files.changed, 'changed', files.read, 'read'), ...some(a.files, 3, (f) => ({ key: f.path, name: base(f.path), detail: f.isNew ? 'new' : f.added || f.removed ? `+${f.added ?? 0} −${f.removed ?? 0}` : '' })), none: 'No file yet' },
-    checks: { sum: both(checks.ok, 'passed', checks.failed, 'failed'), items: [], more: 0, text: proof ? `Now: ${proof.label}` : checks.last && `Last: ${checks.last.label}, ${checks.last.ok ? 'passed' : 'failed'}`, none: 'Nothing is checked yet' },
+    files: { sum: sums([files.changed, 'changed'], [files.read, 'read']), ...some(a.files, 3, (f) => ({ key: f.path, name: base(f.path), detail: f.isNew ? 'new' : f.added || f.removed ? `+${f.added ?? 0} −${f.removed ?? 0}` : '' })), none: 'No file yet' },
+    checks: { sum: sums([checks.ok, 'passed'], [checks.failed, 'failed']), items: [], more: 0, text: proof ? `Now: ${proof.label}` : checks.last && `Last: ${checks.last.label}, ${checks.last.ok ? 'passed' : 'failed'}`, none: 'Nothing is checked yet' },
     servers: { sum: outside.length ? many(total(outside), 'use') : '', ...some(outside, 4, counted), none: 'None used yet' },
-    helpers: { sum: both(busy.length, 'working', rest.length, 'finished'), items: [...busy, ...rest].slice(0, 2), more: Math.max(0, helpers.length - 2), none: 'It works alone' },
+    helpers: { sum: sums([busy.length, 'working'], [ended, 'finished'], [rest.length - ended, 'closed']), items: [...busy, ...rest].slice(0, 2), more: Math.max(0, helpers.length - 2), none: 'It works alone' },
     hooks: { sum: hooks.length ? `${many(total(fired), 'run')}${broke ? `, ${broke} failed` : ''}` : '', ...some(fired, 4, counted), none: 'None has run' },
   };
 }

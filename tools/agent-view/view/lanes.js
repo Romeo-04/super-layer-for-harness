@@ -175,7 +175,7 @@ export function stepWords(s, i) {
   const state = { blocked: 'It cannot go on', now: s.startedAt ? `Since ${timeOf(s.startedAt)}` : 'In progress', todo: 'Not started yet', done: `Done${s.doneAt ? ` at ${timeOf(s.doneAt)}` : ''}${took(s) && `, after ${took(s)}`}` }[s.state];
   return [`Step ${i + 1}: ${s.text}`, state, s.acts ? `${many(s.acts, 'action')}${s.failed ? `, ${many(s.failed, 'failed check')}` : ''}` : ''].filter(Boolean);
 }
-export const helperWords = (k, now) => [k.name, k.type && `Helper of the type ${k.type}`, isLive(k) ? `Works for ${span(now - k.started)}: ${say(k.now) || 'thinking'}` : `${timeOf(k.started)}, for ${span(k.last - k.started)}`].filter(Boolean);
+export const helperWords = (k, now) => [k.name, k.type && `Helper of the type ${k.type}`, isLive(k) ? `Works for ${span(now - k.started)}: ${say(k.now) || 'thinking'}` : `${timeOf(k.started)}, for ${span(k.last - k.started)}`, k.status === 'closed' && STATUS.closed].filter(Boolean);
 
 // The same as a list, newest first: everyone who cannot see the lines, or wants the exact time, reads this.
 export function eventsOf(lanes, from, now) {
@@ -184,7 +184,7 @@ export function eventsOf(lanes, from, now) {
     const add = (t, text, long = '') => t >= from && t <= now && out.push({ t, id: agent.id, name: agent.name, text, long });
     (agent.spans ?? []).forEach(([a, b], i, all) => { const runs = agent.status === 'working' && i === all.length - 1; add(a, i || a > agent.started + MIN ? 'Went on' : 'Started', span((runs ? now : b) - a)); if (!runs && i < all.length - 1) add(b, 'Waited', span(all[i + 1][0] - b)); });
     stepsOf(agent).forEach((s, i) => s.state === 'done' && add(s.doneAt, `Step ${i + 1} done: ${s.text}`, took(s)));
-    for (const k of helpers) add(k.started, `${isLive(k) ? 'Helper at work' : 'Helper'}: ${k.name}`, span((isLive(k) ? now : k.last) - k.started));
+    for (const k of helpers) { add(k.started, `${isLive(k) ? 'Helper at work' : 'Helper'}: ${k.name}`, span((isLive(k) ? now : k.last) - k.started)); if (k.status === 'closed') add(k.last, `Helper closed: ${k.name}`); }
     if (agent.status === 'needs') add(agent.ask?.t ?? agent.last, `Asked you: ${agent.ask?.questions?.[0]?.question ?? 'a question'}`, span(now - (agent.ask?.t ?? agent.last)));
     if (agent.status === 'closed') add(agent.last, STATUS.closed);
   }

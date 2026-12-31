@@ -64,6 +64,11 @@ test('a helper stands under the agent that started it', async (t) => {
   assert.equal(agents[1].now.target, '/work/times.csv');
 });
 
+test('a helper that the person stopped does not count as working', async (t) => {
+  const { by } = await look(t, [{ id: 'main', pid: RUNS, status: 'busy', records: busy, helpers: [{ id: 'one', meta: { agentType: 'Explore', description: 'Count the seats' }, records: [user(40, 'Count the seats'), call(30, 'r', 'Read', { file_path: '/work/seats.csv' }), result(20, 'r'), user(19, '[Request interrupted by user]')] }] }]);
+  assert.equal(by('agent-one').status, 'closed');
+});
+
 test('a session that two accounts know counts once, and the one that runs is right', async (t) => {
   const { agents } = await look(t, [{ id: 'same', pid: RUNS, status: 'busy', updatedAt: 1, records: busy }], [[{ id: 'same', pid: GONE, status: 'idle', updatedAt: 2 }]]);
   assert.deepEqual(agents.map((a) => [a.id, a.status]), [['same', 'working']]);

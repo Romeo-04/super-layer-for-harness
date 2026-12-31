@@ -72,7 +72,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
       l.flags = flagsOf(l.range === range ? l.flags : [], acts, aim, { from: left + 90, to: right - 44, gap: 36, most: Math.min(8, Math.floor((ground - line / 2 - 84) / 26)) }).map((a) => fresh.get(a.id) ?? a); l.range = range;
       l.flags.forEach((a, i) => { const what = `${say(a)}${a.ok === false ? ', failed' : ''}`; out.push({ key: a.id, act: a, up: 26 * i + 22, state: 'act', icon: a.kind, tag: what, lines: [what, timeOf(a.t)] }); });
     }
-    for (const r of l.kids) if (l.rows.get(r.id) < l.most) out.push({ key: `k ${r.id}`, id: r.id, k: r.k, pad, seat: seats.get(r.id), state: r.id === agent.id ? 'kid on' : 'kid', look: lookOf(r.k), icon: r.runs ? doing(r.k) : 'tick', tag: seats.has(r.id) && r.k.name, lines: helperWords(r.k, now) });
+    for (const r of l.kids) if (l.rows.get(r.id) < l.most) out.push({ key: `k ${r.id}`, id: r.id, k: r.k, pad, seat: seats.get(r.id), state: r.id === agent.id ? 'kid on' : 'kid', look: lookOf(r.k), icon: doing(r.k), tag: seats.has(r.id) && r.k.name, lines: helperWords(r.k, now) });
     return out;
   }
 

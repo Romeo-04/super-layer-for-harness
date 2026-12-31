@@ -97,7 +97,7 @@ function heard(f, r, t) {
   for (const b of blocks) if (b.type === 'tool_result') { busyAt(f, t); finished(f, b, r.toolUseResult, t); }
   const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
   if (r.origin?.kind === 'task-notification' || text.startsWith('<task-notification')) return ended(f, text, t);
-  if (text.startsWith('[Request interrupted')) { f.turn = null; return; }
+  if (text.startsWith('[Request interrupted')) { f.turn = null; f.over = 'stopped'; return; }
   if (r.isMeta || r.isCompactSummary || r.promptSource === 'system') return;
   const asked = request(text);
   if (asked) { f.request = asked; f.turn = null; busyAt(f, t); }
@@ -119,7 +119,7 @@ function said(f, r, t) {
     if (b.type === 'text') { const text = clip(plain(b.text), 600); if (text) f.says = { t, text }; }
     if (b.type === 'tool_use') began(f, b, t);
   }
-  f.over = m.stop_reason === 'end_turn';
+  f.over = m.stop_reason === 'end_turn' ? 'answered' : '';
   if (f.over) f.turn = null;
 }
 
