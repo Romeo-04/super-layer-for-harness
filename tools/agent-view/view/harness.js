@@ -1,5 +1,5 @@
 // What each part of the harness holds, in plain words. Nothing is drawn here: the Map shows what these functions say.
-import { allDone, base, isLive, many, standing, stepsOf } from './parts.js';
+import { allDone, base, finished, isLive, many, standing, stepsOf } from './parts.js';
 
 // The parts in the order in which they stand on the wall: what the agent was told, and what it can use.
 export const TOLD = [['you', 'You'], ['rules', 'Rules and skills'], ['plan', 'Plan']];
@@ -43,7 +43,7 @@ function planPart(a) {
   const steps = stepsOf(a), file = a.plan?.file && base(a.plan.file);
   if (!a.plan) return { note: 'Its progress file', none: 'No plan yet. Ask it to keep one, and its steps show up here.' };
   if (!steps.length) return { note: file ?? 'Its progress file', text: a.plan.title ?? a.plan.goal ?? 'Notes, without steps' };
-  return { note: file ?? 'Its progress file', steps, ...(allDone(a) ? { head: 'All steps done', text: a.plan.goal } : { head: `Step ${standing(a) + 1} of ${steps.length}`, text: steps[standing(a)].text }) };
+  return { note: file ?? 'Its progress file', steps, ...(allDone(a) ? { head: finished(steps.length), text: a.plan.goal } : { head: `Step ${standing(a) + 1} of ${steps.length}`, text: steps[standing(a)].text }) };
 }
 
 // Every part has: sum (how much), items ({ key, name, detail }), more (how many have no room), and none (the words for

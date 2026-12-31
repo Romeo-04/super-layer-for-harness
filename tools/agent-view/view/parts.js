@@ -56,6 +56,7 @@ export function standing(a) {
   const l = stepsOf(a), marked = l.findIndex((s) => s.state === 'now' || s.state === 'blocked');
   return marked >= 0 ? marked : l.findIndex((s) => s.state !== 'done');
 }
+export const finished = (n) => (n === 1 ? 'The only step is done' : `All ${n} steps done`);
 // The figure the agent's line writes.
 export function figure(a) {
   if (a.status === 'needs') return '?';
@@ -68,7 +69,7 @@ export function headline(a) {
   if (a.status === 'needs') return STATUS.needs;
   const n = stepsOf(a).length;
   if (a.status === 'done') return STATUS.done;
-  if (n) return allDone(a) ? `All ${n} steps done` : `Step ${standing(a) + 1} of ${n}`;
+  if (n) return allDone(a) ? finished(n) : `Step ${standing(a) + 1} of ${n}`;
   return STATUS[a.status];
 }
 export const doing = (a) => a.status === 'needs' ? 'ask' : a.status === 'working' ? a.now?.kind ?? 'think' : a.status === 'done' || allDone(a) ? 'tick' : a.status === 'closed' ? 'closed' : 'wait';

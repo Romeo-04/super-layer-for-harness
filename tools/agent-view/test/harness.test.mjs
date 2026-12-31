@@ -41,7 +41,8 @@ test('the last check says how it ended', () => {
 test('the plan part names the step, all done, notes without steps, and no plan', () => {
   const plan = (steps, more) => contents(agent({ plan: { file: '.progress/seats.md', log: [], notes: [], steps, ...more } })).plan;
   assert.deepEqual([plan([{ state: 'done', text: 'a' }, { state: 'now', text: 'b' }]).head, plan([{ state: 'done', text: 'a' }, { state: 'now', text: 'b' }]).text], ['Step 2 of 2', 'b']);
-  assert.equal(plan([{ state: 'done', text: 'a' }]).head, 'All steps done');
+  assert.equal(plan([{ state: 'done', text: 'a' }]).head, 'The only step is done');
+  assert.equal(plan([{ state: 'done', text: 'a' }, { state: 'done', text: 'b' }]).head, 'All 2 steps done');
   assert.equal(plan([], { title: 'Handover' }).text, 'Handover');
   assert.match(contents(agent()).plan.none, /No plan yet/);
 });

@@ -4,7 +4,7 @@ import { RIBBON, fit, ribbon, stroke } from './line.js';
 import { EDGE, board, leftOf, scaleFor } from './board.js';
 import { doneWall, lookOf, paintOf, softOn, todoInk, todoWall } from './paint.js';
 import { CSS, HAND, burst, calm, clock } from './motion.js';
-import { STATUS, allDone, brief, doing, dress, h, headline, icon, isLive, many, put, say, short, standing, stepsOf, took } from './parts.js';
+import { STATUS, allDone, brief, doing, dress, finished, h, headline, icon, isLive, many, put, say, short, standing, stepsOf, took } from './parts.js';
 import { headOf, telling, wordBlock } from './words.js';
 
 const ROW = 44, HELPER = 60, MOST_HELPERS = 4;
@@ -113,7 +113,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     const n = m.steps.length, past = typeof m.open === 'number' && m.open !== m.live ? m.steps[m.open] : null;
     if (past) return { figure: String(m.open + 1), face: 'tick', title: past.text, of: `Step ${m.open + 1} of ${n}`,
       now: [took(past) ? `Took ${took(past)}` : 'Done', past.acts ? many(past.acts, 'action') : '', past.failed ? many(past.failed, 'failed check') : ''].filter(Boolean).join(', '), items: (past.files ?? []).map((f) => short(f, agent.cwd)) };
-    const title = m.open === 'solo' ? brief(agent.request || agent.name, 200) : m.open === 'end' ? `All ${n} steps done` : m.steps[m.open].text, t = telling(agent, helpers.length, now);
+    const title = m.open === 'solo' ? brief(agent.request || agent.name, 200) : m.open === 'end' ? finished(n) : m.steps[m.open].text, t = telling(agent, helpers.length, now);
     return t.title ? t : { ...t, title, of: typeof m.open === 'number' ? `Step ${m.open + 1} of ${n}` : '' };
   }
 
@@ -284,7 +284,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
   }
   function endRow(b) {
     if (!b.row.firstChild) b.row.append(h('button', { class: 'row live', type: 'button', onclick: press((key) => visit(null, key)) }, track(), h('span', { class: 'mark' }, icon('tick', 16)), h('span', { class: 'text' }), h('span', { class: 'facts' }, 'Back to now')));
-    put(b.row.querySelector('.text'), `All ${model.steps.length} steps done`);
+    put(b.row.querySelector('.text'), finished(model.steps.length));
   }
   function moreHelpers(b, count) {
     if (!b.row.firstChild) b.row.append(h('div', { class: 'row' }, h('span', { class: 'mark' }, icon('delegate', 16)), h('span', { class: 'text' })));
