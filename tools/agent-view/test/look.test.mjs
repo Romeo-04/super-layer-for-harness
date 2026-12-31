@@ -1,8 +1,8 @@
-// The look has rules that a machine can check: readable paint, and a line that never folds over itself.
+// The look has rules that a machine can check: readable paint, a line that never folds over itself, and lists that keep their rows.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAINTS, contrast, doneWall, todoWall, todoInk, softOn, painter, paintOf } from '../view/paint.js';
-import { modelName, span } from '../view/parts.js';
+import { modelName, span, sync } from '../view/parts.js';
 import { GLYPHS, RIBBON, TALL, WIDE, place, reach, widthOf } from '../view/line.js';
 
 test('contrast agrees with the published examples', () => {
@@ -51,6 +51,20 @@ test('a number is written in order, and is whole at the end', () => {
   assert.deepEqual(reach(three, 1), [1, 1]);
   assert.ok(widthOf('12') < widthOf('20'), 'a 1 takes less room');
   assert.equal(place('12', {}).strokes.length, 3);
+});
+
+// As much of a list on the page as sync() needs.
+function madeUpList() {
+  const rows = [], leave = (e) => { const i = rows.indexOf(e); if (i >= 0) rows.splice(i, 1); };
+  const make = (text) => ({ text, dataset: {}, get nextElementSibling() { return rows[rows.indexOf(this) + 1] ?? null; }, remove() { leave(this); } });
+  return { rows, make, list: { children: rows, get firstElementChild() { return rows[0] ?? null; }, insertBefore(e, at) { leave(e); rows.splice(at ? rows.indexOf(at) : rows.length, 0, e); } } };
+}
+test('two notes with the same words stay two rows, and a row that stays is not made again', () => {
+  const { rows, make, list } = madeUpList(), show = (...notes) => { sync(list, notes, (x) => x, make); return rows.map((e) => e.text); };
+  assert.deepEqual(show('Tests pass', 'Lock added', 'Tests pass'), ['Tests pass', 'Lock added', 'Tests pass']); const before = [...rows];
+  assert.deepEqual(show('Tests pass', 'Lock added', 'Tests pass'), ['Tests pass', 'Lock added', 'Tests pass']); assert.ok(before.every((e, i) => e === rows[i]));
+  assert.deepEqual(show('Merged', 'Tests pass', 'Lock added', 'Tests pass'), ['Merged', 'Tests pass', 'Lock added', 'Tests pass']); assert.ok(before.every((e, i) => e === rows[i + 1]));
+  assert.deepEqual(show('Lock added'), ['Lock added']); assert.equal(rows[0], before[1]);
 });
 
 test('a model has the name that people use', () => {

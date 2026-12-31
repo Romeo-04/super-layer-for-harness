@@ -22,12 +22,14 @@ export function icon(name, size = 16) {
   return s;
 }
 
-// Keep the nodes that stay, so motion, focus and selection survive an update.
+// Keep the nodes that stay, so motion, focus and selection survive an update. Items with the same key, such as two notes
+// with the same words, are counted, so each keeps a node of its own.
 export function sync(parent, items, keyOf, make, update) {
-  const had = new Map([...parent.children].map((e) => [e.dataset.key, e]));
+  const had = new Map([...parent.children].map((e) => [e.dataset.key, e])), count = new Map();
   let at = parent.firstElementChild;
   for (const item of items) {
-    const key = String(keyOf(item)), old = had.get(key), e = old ?? make(item);
+    const name = String(keyOf(item)), n = count.get(name) ?? 0, key = n ? `${name} (${n})` : name, old = had.get(key), e = old ?? make(item);
+    count.set(name, n + 1);
     if (!old) e.dataset.key = key;
     had.delete(key);
     update?.(e, item, !old);
