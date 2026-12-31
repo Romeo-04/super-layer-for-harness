@@ -242,6 +242,12 @@ button.row:active .mark { transform: translate(-50%, -50%) scale(0.9); }
   .badge[data-busy] .ring { animation: none; background: var(--ink); }
 }
 
+/* Windows high contrast takes the grounds away. So what is chosen gets a frame, and the small drawings keep their colours. */
+@media (forced-colors: active) {
+  :is(.agent button[aria-current], .choose [aria-pressed="true"], .flat[aria-pressed="true"]):not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
+  .under, .feed::before, .steps, .keys i { forced-color-adjust: none; }
+}
+
 /* Middle widths: the panel moves under the stage. Small screens: one column, and the page itself scrolls. */
 @media (max-width: 1199px) {
   body { grid-template: "agents main" minmax(560px, 1fr) "agents side" auto / 240px minmax(0, 1fr); height: auto; min-height: 100dvh; }
