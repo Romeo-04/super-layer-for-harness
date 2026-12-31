@@ -56,6 +56,8 @@ export function standing(a) {
   const l = stepsOf(a), marked = l.findIndex((s) => s.state === 'now' || s.state === 'blocked');
   return marked >= 0 ? marked : l.findIndex((s) => s.state !== 'done');
 }
+// What the agent wrote down: its log with the newest first, else the first list of a file without steps.
+export const notesOf = ({ plan }) => plan?.log?.length ? { title: 'Notes', items: [...plan.log].reverse() } : { title: 'Notes', items: [], ...plan?.notes?.[0] };
 export const finished = (n) => (n === 1 ? 'The only step is done' : `All ${n} steps done`);
 // The figure the agent's line writes.
 export function figure(a) {

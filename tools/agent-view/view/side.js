@@ -1,7 +1,7 @@
 // The panel beside the plan: the code it changed last, the files, what it did (as stops on its own line) and its notes.
 import { lineOf, paintOf } from './paint.js';
 import { CSS, calm, glide } from './motion.js';
-import { base, dress, h, icon, many, put, short, span, sync } from './parts.js';
+import { base, dress, h, icon, many, notesOf, put, short, span, sync } from './parts.js';
 
 const FILES = 7, STOPS = 12, NOTES = 6, LINES = 9;
 const part = (name, kind) => { const el = h('section', { class: kind }, h('h2', {}, name)); return { el, add: (e) => (el.append(e), e) }; };
@@ -53,7 +53,7 @@ export function side(host) {
       put(when, x.end ? span(now - x.end) : 'now');
     }));
 
-    const said = [...(a.plan?.log ?? [])].reverse().slice(0, NOTES); notes.el.hidden = !said.length;
+    const { title, items } = notesOf(a), said = items.slice(0, NOTES); notes.el.hidden = !said.length; put(notes.el.firstChild, title);
     glide(noteList, said, (x) => x, still, () => sync(noteList, said, (x) => x, (x) => h('li', {}, x)));
   }
   return {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { demo } from '../view/demo.js';
 import { USES, contents, partOf } from '../view/harness.js';
+import { notesOf } from '../view/parts.js';
 
 const none = { rules: [], skills: {}, servers: {}, tools: {}, checks: { ok: 0, failed: 0 }, hooks: [], files: { changed: 0, read: 0 } };
 const agent = (o = {}) => ({ id: 'a', kind: 'main', status: 'working', cwd: '/work', files: [], acts: [], ...o, harness: { ...none, ...o.harness } });
@@ -37,6 +38,13 @@ test('the last check says how it ended, also when it is older than every action 
   assert.equal(said({ label: 'Run the tests', ok: false }), 'Last: Run the tests, failed');
   assert.equal(said({ label: 'Build', ok: true }, { kind: 'check', label: 'Run the tests', t: 3 }), 'Now: Run the tests');
   assert.equal(said({ label: 'Build', ok: true }, { kind: 'check', label: 'Run the tests', t: 3, end: 4 }), 'Last: Build, passed', 'a check that was cut off has not passed');
+});
+
+test('the notes are the log with the newest first, or the first list of a file without steps', () => {
+  const plan = { file: '.progress/seats.md', steps: [], log: [], notes: [] };
+  assert.deepEqual(notesOf(agent({ plan: { ...plan, log: ['Read the lock', 'Added a test'] } })), { title: 'Notes', items: ['Added a test', 'Read the lock'] });
+  assert.deepEqual(notesOf(agent({ plan: { ...plan, notes: [{ title: 'Done', items: ['The login works', 'The logo is in'] }] } })), { title: 'Done', items: ['The login works', 'The logo is in'] });
+  assert.deepEqual([notesOf(agent({ plan })), notesOf(agent({ plan: undefined }))], [{ title: 'Notes', items: [] }, { title: 'Notes', items: [] }]);
 });
 
 test('the plan part names the step, all done, notes without steps, and no plan', () => {
