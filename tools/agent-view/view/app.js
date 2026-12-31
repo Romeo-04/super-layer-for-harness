@@ -15,7 +15,7 @@ let state = null, chosen = '', view = 'plan', shown = null, offset = 0, lost = f
 const opened = new Set(); // groups of finished agents that stand open in the list
 
 // ---- The address holds the choice, so a reload or a copied link opens the same agent -------------
-const readAddress = () => { const q = new URLSearchParams(location.hash.slice(1)); chosen = q.get('agent') ?? chosen; view = VIEWS[q.get('view')] ? q.get('view') : 'plan'; };
+const readAddress = () => { const q = new URLSearchParams(location.hash.slice(1)); chosen = q.get('agent') ?? chosen; view = Object.hasOwn(VIEWS, q.get('view')) ? q.get('view') : 'plan'; };
 const writeAddress = () => history.replaceState(null, '', `#${new URLSearchParams({ ...(view === 'plan' ? {} : { view }), agent: chosen })}`);
 
 // ---- The list ------------------------------------------------------------------------------------
