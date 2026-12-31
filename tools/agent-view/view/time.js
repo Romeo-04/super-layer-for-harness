@@ -9,7 +9,6 @@ import { lookOf } from './paint.js';
 import { STATUS, doing, dress, h, headline, icon, isLive, many, put, say, stepsOf, sync } from './parts.js';
 
 const THIN = 0.28; // how wide a line is while its agent waits, as a share of its full width
-const REST = 48;   // the last sheet: how many agents did nothing in this range
 const MOVE = 520, NAMES = ['top', 'ground', 'row', 'line', 'pitch', 'in', 'mix', 'tint', 'out'];
 let wanted = 0;    // the range a person chose. It stays for the next time this view opens.
 
@@ -100,10 +99,12 @@ export function timeline({ pick, begin = 'first', quick = false }) {
       l.rows = rowsFor(l.kids, 28); l.depth = l.kids.length ? 1 + Math.max(...l.rows.values()) : 0;
     }
     pen.font = `700 24px ${font}`; for (const l of here) l.lines = l.open && pen.measureText(l.agent.name).width > W - (narrow ? 92 : 128) ? 2 : 1;
-    const low = here.map((l) => shapeOf({ levels: l.climb.order.length, tracks: Math.min(2, l.depth) })), free = view - low.reduce((n, s) => n + s.tall, 0) - (found.rest ? REST : 0);
+    rest.hidden = !found.rest; put(rest.firstChild, `${many(found.rest, 'agent')} did nothing in the last ${rangeName(range).replace(/^1 /, '')}`); rest.lastChild.hidden = !further; put(rest.lastChild, further ? `Show ${rangeName(further)}` : '');
+    const foot = rest.hidden ? 0 : 26 + rest.firstChild.offsetHeight; // on a narrow screen the words take two lines
+    const low = here.map((l) => shapeOf({ levels: l.climb.order.length, tracks: Math.min(2, l.depth) })), free = view - low.reduce((n, s) => n + s.tall, 0) - foot;
     here.forEach((l, i) => { const big = shapeOf({ levels: l.climb.order.length, tracks: Math.min(6, l.depth), open: true, room: free + low[i].tall, lines: l.lines, narrow }); l.shape = l.open ? big : low[i]; l.most = l.open ? 6 : 2; l.gap = Math.max(40, 1.15 * big.line); });
     let y = 0; for (const l of order) { l.top = y; if (!l.leaving) y += l.shape.tall; }
-    const full = Math.max(view, y + (found.rest ? REST : 0)); sheet.style.height = `${moving ? Math.max(full, sheet.offsetHeight) : full}px`;
+    const full = Math.max(view, y + foot); sheet.style.height = `${moving ? Math.max(full, sheet.offsetHeight) : full}px`;
 
     const sets = {}, goes = [], move = (name, to, ms = MOVE, then) => { if (moving) goes.push([name, to, ms, { ease: DOOR }, then]); else sets[name] = to; };
     move('range', Math.log(range), 420); move('rest', y, MOVE, () => { sheet.style.height = `${full}px`; });
@@ -158,7 +159,6 @@ export function timeline({ pick, begin = 'first', quick = false }) {
       });
     }
     marks = clockMarks(now, range, right - left, narrow ? 64 : 80); sync(hours, [...marks, 'now'], String, () => h('li', {}, h('span')), (e, t) => put(e.firstChild, t === 'now' ? 'Now' : timeOf(t)));
-    rest.hidden = !found.rest; put(rest.firstChild, `${many(found.rest, 'agent')} did nothing in the last ${rangeName(range).replace(/^1 /, '')}`); rest.lastChild.hidden = !further; put(rest.lastChild, further ? `Show ${rangeName(further)}` : '');
     if (listed) sync(rows, eventsOf(here, now - range, now), (x) => `${x.t} ${x.id} ${x.text}`, () => h('tr', {}, h('td'), h('td'), h('td'), h('td')), (e, x) => [timeOf(x.t), x.name, x.text, x.long].forEach((s, i) => put(e.children[i], s)));
     time.set(sets);
     if (!moving) { void root.offsetHeight; root.classList.remove('still'); }
