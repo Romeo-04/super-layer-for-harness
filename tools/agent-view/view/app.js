@@ -121,9 +121,9 @@ function drawTally() {
 }
 // The stripes of the chosen agent stand under the chosen view, and slide to another one.
 function drawViews(a, still) {
-  const on = tabs[Object.keys(VIEWS).indexOf(view)], line = $('.under');
+  const on = tabs[Object.keys(VIEWS).indexOf(view)], line = $('.under'), side = 8; // the space beside the word
   tabs.forEach((e) => e.setAttribute('aria-pressed', e === on));
-  dress(line, { ...lineOf(paintOf(a)), transform: `translateX(${on.offsetLeft}px) scaleX(${on.offsetWidth / 100})` });
+  dress(line, { ...lineOf(paintOf(a)), transform: `translateX(${on.offsetLeft + side}px) scaleX(${(on.offsetWidth - 2 * side) / 100})` });
   if (still && line.dataset.at !== view) { line.style.transition = 'none'; void line.offsetWidth; line.style.transition = ''; }
   line.dataset.at = view;
 }

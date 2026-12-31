@@ -29,8 +29,8 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .app { font-size: 24px; line-height: 28px; font-weight: 700; padding: 0 20px; }
 .tally { color: var(--ink-2); padding: 2px 20px 0; }
 .views { position: relative; margin: 10px 20px 12px; }
-.tabs { display: flex; gap: 20px; }
-.tabs button { font-weight: 600; padding: 10px 0 14px; color: var(--ink-2); transition: color 150ms, transform 160ms var(--out); }
+.tabs { display: flex; gap: 4px; margin: 0 -8px; }
+.tabs button { font-weight: 600; padding: 12px 8px; color: var(--ink-2); transition: color 150ms, transform 160ms var(--out); }
 .tabs button[aria-pressed="true"] { color: var(--ink-1); }
 .under { position: absolute; left: 0; bottom: 0; width: 100px; height: 6px; transform-origin: 0 0; background: linear-gradient(var(--l0) 33.3%, var(--l1) 33.3% 66.6%, var(--l2) 66.6%); transition: transform 260ms var(--door); }
 .under, .feed { --l0: var(--a0); --l1: var(--a1); --l2: var(--a2); }
@@ -131,7 +131,7 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .bits .detail { white-space: nowrap; } .bits [data-key="more"] .name { font-weight: 400; }
 :is([data-part="rules"], [data-part="files"], [data-part="helpers"]) .bits { display: grid; }
 .kid button { display: flex; align-items: center; gap: 8px; min-height: 34px; max-width: 100%; }
-.kid canvas { flex: none; }
+.kid canvas { flex: none; } [data-stacked] .kid button { min-height: 44px; }
 .steps { display: flex; gap: 3px; height: 15px; margin-top: 10px; }
 .steps i { flex: 0 1 24px; box-shadow: inset 0 0 0 1.5px currentColor; opacity: 0.6; }
 .steps [data-state="done"] { background: linear-gradient(var(--s0) 33.3%, var(--s1) 33.3% 66.6%, var(--s2) 66.6%); box-shadow: none; opacity: 1; }
@@ -180,7 +180,7 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .tag:is([data-state="now"], [data-state="blocked"], [data-state="kid on"]) { font-weight: 700; } .tag[data-state^="kid"] { font-size: 13px; font-weight: 600; }
 .hair { position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: currentColor; opacity: 0; pointer-events: none; } [data-hair] .hair { opacity: 0.7; }
 .tip { position: fixed; left: 0; top: 0; z-index: 3; display: grid; gap: 2px; width: max-content; max-width: 320px; padding: 10px 14px; font-size: 13px; line-height: 18px; background: var(--page); color: var(--ink-1); outline: 1px solid var(--rule); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 125ms var(--out); } .tip[data-on] { opacity: 1; visibility: visible; } .tip strong { font-size: 15px; line-height: 20px; }
-.others { position: absolute; inset: 0; display: flex; align-items: flex-start; gap: 16px; padding: 13px 24px; background: var(--well); color: var(--ink-1); } .others button { font-weight: 600; text-decoration: underline; transition: transform 160ms var(--out); }
+.others { position: absolute; inset: 0; display: flex; align-items: flex-start; gap: 16px; padding: 13px 24px; background: var(--well); color: var(--ink-1); } .others button { margin: -12px 0; padding: 12px 0; font-weight: 600; text-decoration: underline; transition: transform 160ms var(--out); }
 .events { padding: 8px 24px 32px; background: var(--page); min-height: 100%; } .events table { width: 100%; border-collapse: collapse; } .events :is(th, td) { text-align: left; vertical-align: top; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--rule); } .events th { font-size: 13px; color: var(--ink-2); } .events td:is(:first-child, :last-child) { white-space: nowrap; }
 
 /* The panel. The code sits on the agent's dark wall; the file in use fills with its colour; what it did are stops on its line. */
@@ -255,5 +255,5 @@ button.row:active .mark { transform: translate(-50%, -50%) scale(0.9); }
   main { height: auto; overflow: visible; } .stage { position: relative; overflow: visible; }
   .side { grid-template-columns: minmax(0, 1fr); } .side section { padding-inline: 16px; } .code, .files li { margin-inline: -16px; } .files li, .code div { padding-inline: 16px; }
   .headline { padding: 14px 16px 14px var(--text); } .row { padding-right: 16px; }
-  .ruler { padding: 8px 16px 30px; } .keys { margin-left: 0; gap: 12px; } .flat { padding: 0 8px; margin: 0 -8px 0 auto; } .say { left: 16px; right: 64px; } .others, .events { padding-inline: 16px; }
+  .ruler { padding: 8px 16px 30px; } .choose button, .flat { min-height: 44px; } .keys { margin-left: 0; gap: 12px; } .flat { padding: 0 8px; margin: 0 -8px 0 auto; } .say { left: 16px; right: 64px; } .others, .events { padding-inline: 16px; }
 }
