@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { demo } from '../view/demo.js';
-import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, lanesOf, rangeFor, rangeName, rowsFor, seatsFor, shapeOf, stepWords, whatAt } from '../view/lanes.js';
+import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, lanesOf, rangeFor, rangeName, riseOf, rowsFor, seatsFor, shapeOf, stepWords, whatAt } from '../view/lanes.js';
 import { pointAt, trace } from '../view/line.js';
 
 const MIN = 60e3, NOW = Date.UTC(2030, 4, 6, 12, 7), ago = (m) => NOW - m * MIN;
@@ -60,6 +60,11 @@ test('climbs too close to draw become one, and none is lost', () => {
   assert.deepEqual(apart({ base: 0, stops }, x, 0, 28), { low: 1, rises: [{ t: 110, up: 2 }, { t: 300, up: 1 }] });
   assert.deepEqual(apart({ base: 2, stops: [] }, x, 0, 28), { low: 2, rises: [] });
   for (const gap of [1, 20, 90, 200, 999]) { const { low, rises } = apart({ base: 0, stops }, x, 0, gap); assert.equal(rises.reduce((n, r) => n + r.up, low), 4, `the end is right with a gap of ${gap}`); }
+});
+
+test('a step stands on the climb that reaches its level', () => {
+  const line = { low: 1, rises: [{ t: 10, up: 2 }, { t: 20, up: 1 }] };
+  assert.deepEqual([1, 2, 3, 4, 5].map((level) => riseOf(line, level)), [undefined, 10, 10, 20, undefined]);
 });
 
 test('a line goes from one state to another without a jump', () => {

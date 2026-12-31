@@ -2,7 +2,7 @@
 // that is done, so its height is its progress file. A helper hangs on the line of the agent that started it.
 // Where things stand, and what to say about them, is in lanes.js.
 import { badge } from './board.js';
-import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, helperWords, lanesOf, older, rangeFor, rangeName, rootOf, rowsFor, seatsFor, shapeOf, stepWords, timeOf, whatAt } from './lanes.js';
+import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, helperWords, lanesOf, older, rangeFor, rangeName, riseOf, rootOf, rowsFor, seatsFor, shapeOf, stepWords, timeOf, whatAt } from './lanes.js';
 import { fit, pointAt, ribbon, stroke, trace, way } from './line.js';
 import { CSS, DOOR, HAND, burst, calm, clock } from './motion.js';
 import { lookOf } from './paint.js';
@@ -24,6 +24,8 @@ function swell(runs, line) {
 // Where a finished step stands: on the line, in front of it, or as the one number on its start. before: how many steps were
 // done before the line can show them. column: there is room for their names in front of it.
 const spotOf = (level, { before, column }) => (level > before ? 'line' : column ? 'front' : level === before ? 'start' : null);
+// The levels that a low lane marks: the start of the line and the top of each climb.
+const topsOf = ({ low, rises, before }) => { let top = low; return new Set([before, ...rises.map((r) => (top += r.up))]); };
 // A ribbon with a width of its own at every point. The middle stripe goes first and a little wider, so no seam shows.
 function brush(ctx, points, widths, stripes) {
   const edge = (share, more, back) => { for (let j = 0; j < points.length; j++) { const i = back ? points.length - 1 - j : j, p = points[i], off = widths[i] * share + more; ctx.lineTo(p.x + p.nx * off, p.y + p.ny * off); } };
@@ -54,9 +56,11 @@ export function timeline({ pick, begin = 'first', quick = false }) {
 
   // What stands on a line: every step in the open lane, only the top of each climb in a low one, some actions when there is no plan.
   function pointsOf(l, aim) {
-    const steps = stepsOf(l.agent), out = [], tops = new Set([l.spots.before]), pad = Math.max(22, l.shape.line / 6 + 14), seats = l.open ? seatsFor(l.kids, l.rows, { left, right: W - 8, pad }) : new Map();
-    let level = l.goal.low; for (const r of l.goal.rises) tops.add(level += r.up);
-    l.climb.order.forEach((i, k) => { const s = steps[i], done = s.state === 'done'; if (l.open || (done && tops.has(k + 1))) out.push({ key: `s${i}`, level: k + 1, done, state: s.state, text: String(i + 1), tag: l.open && s.text, lines: stepWords(s, i) }); });
+    const steps = stepsOf(l.agent), out = [], tops = topsOf(l.goal), were = topsOf(l.old), pad = Math.max(22, l.shape.line / 6 + 14), seats = l.open ? seatsFor(l.kids, l.rows, { left, right: W - 8, pad }) : new Map();
+    l.climb.order.forEach((i, k) => {
+      const s = steps[i], done = s.state === 'done', gone = !l.open && !tops.has(k + 1); if (gone && !(done && were.has(k + 1))) return;
+      out.push({ key: `s${i}`, level: k + 1, done, gone, state: s.state, text: String(i + 1), tag: l.open && s.text, lines: stepWords(s, i) });
+    });
     if (l.open && !steps.length) {
       const acts = l.agent.acts ?? [], fresh = new Map(acts.map((a) => [a.id, a])), { ground, line } = l.shape;
       l.flags = flagsOf(l.range === range ? l.flags : [], acts, aim, { from: left + 90, to: right - 44, gap: 36, most: Math.min(8, Math.floor((ground - line / 2 - 84) / 26)) }).map((a) => fresh.get(a.id) ?? a); l.range = range;
@@ -105,13 +109,15 @@ export function timeline({ pick, begin = 'first', quick = false }) {
         if (!still) goes.push([name('in'), 1, first && !quick ? 900 : 600, { ease: HAND, wait: first ? i * 60 + (quick ? 0 : 120) : 240 }]);
       } else if (still) for (const n of ['in', 'mix', 'tint']) sets[name(n)] = 1;
       for (const [n, x] of Object.entries({ top: l.top, ground, row, line, pitch })) if (moving || !l.fresh) move(name(n), x);
-      const x0 = aim(l.begun), state = apart(l.climb, aim, x0, l.gap), spots = { before: state.low + state.rises.reduce((n, r) => n + (aim(r.t) < Math.max(x0, left) + 40 ? r.up : 0), 0), column: l.open && x0 - left >= 140 };
-      const key = JSON.stringify([state, spots]), done = stepsOf(l.agent).filter((s) => s.state === 'done').length;
+      const x0 = aim(l.begun), state = apart(l.climb, aim, x0, l.gap);
+      state.before = state.low + state.rises.reduce((n, r) => n + (aim(r.t) < Math.max(x0, left) + 40 ? r.up : 0), 0); state.column = l.open && x0 - left >= 140;
+      const key = JSON.stringify(state), done = stepsOf(l.agent).filter((s) => s.state === 'done').length;
       if (l.key !== key) {
         const rose = l.done != null && done > l.done;
-        l.had = moving && l.goal ? blend(l.had, l.goal, at(l, 'mix')) : state; l.goal = state; l.old = l.spots ?? spots; l.spots = spots; l.key = key;
+        l.old = !moving || !l.goal ? state : at(l, 'mix') < 0.7 ? l.old : l.goal; // where the numbers stand now
+        l.had = moving && l.goal ? blend(l.had, l.goal, at(l, 'mix')) : state; l.goal = state; l.key = key;
         if (moving && !l.fresh) { sets[name('mix')] = 0; goes.push([name('mix'), 1, MOVE, { ease: DOOR }, rose ? () => cheer(l) : null]); }
-      }
+      } else if (at(l, 'mix') === 1) l.old = l.goal;
       l.done = done;
       const look = lookOf(l.agent);
       if (l.look?.wall !== look.wall) {
@@ -201,16 +207,17 @@ export function timeline({ pick, begin = 'first', quick = false }) {
     l.mark.at(nib);
     // A label ends where the upper edge of the line comes up to its row.
     // A number that changes its place goes away where it was, and comes back where it belongs.
-    const x0 = path[0][0], spots = mix < 0.7 ? l.old : l.spots, near = l.open ? 40 : 32;
+    const x0 = path[0][0], shown = mix < 0.7 ? l.old : l.goal, near = l.open ? 40 : 32;
     const edge = (y) => { const i = points.findIndex((p, j) => p.y - p.ny * widths[j] / 2 < y + 9); return i < 0 ? right - 34 : points[i].x - points[i].nx * widths[i] / 2 - 8; };
     for (const p of l.points) {
       let { x, y } = p, off = false, mute = false, stop, high;
       if (p.k) { off = mute = p.grown < 0.6; stop = p.seat === 'after' ? p.x1 + p.pad : p.x0 - p.pad; }
       else if (p.act) { x = xOf(p.act.t); y = ground; stop = x - 8; high = ground - line / 2 - p.up; off = mute = x > nib.x; }
       else if (p.done) {
-        const spot = spotOf(p.level, spots), i = whole.points.findIndex((q) => q.y <= yOf(p.level) + 1);
+        // On the line its number stands on the climb that reaches its level.
+        const spot = spotOf(p.level, shown), rise = riseOf(l.goal, p.level), t = spot === 'line' ? riseOf(shown, p.level) ?? rise : undefined, i = whole.points.findIndex((q) => q.x > xOf(t) - 2.5 * line && q.y <= yOf(p.level) + 1);
         y = yOf(p.level); x = spot === 'line' ? whole.points[i]?.x ?? right : spot === 'front' ? x0 - 22 : Math.max(x0 + 2, left) + 13; stop = spot === 'line' ? edge(y) : x - 21;
-        off = !spot || spot !== spotOf(p.level, l.spots) || (spot === 'line' && (i < 0 || i > count)); mute = off || spot === 'start';
+        off = p.gone || !spot || spot !== spotOf(p.level, l.goal) || (spot === 'line' && (t !== rise || i < 0 || i > count)); mute = off || spot === 'start';
       }
       else { x = right; y = yOf(p.level); off = mute = grown < 1; stop = right - 34; }
       if (!p.k && !p.act && Math.hypot(x - nib.x, y - nib.y) < near) off = true; // the badge stands there

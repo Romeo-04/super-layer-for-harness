@@ -72,6 +72,11 @@ export function apart({ base, stops }, xOf, first, gap) {
   }
   return { low, rises: kept.map((s, i) => ({ t: s.t, up: s.level - (i ? kept[i - 1].level : low) })) };
 }
+// The time of the climb that reaches a level. Nothing for a level on which the line begins, or that it does not reach yet.
+export function riseOf({ low, rises }, level) {
+  let top = low;
+  return level > low ? rises.find((r) => (top += r.up) >= level)?.t : undefined;
+}
 // Between two such states every rise has a part of its height, so nothing jumps when stops become one or part again.
 export function blend(a, b, share) {
   if (share >= 1 || a === b) return b;
