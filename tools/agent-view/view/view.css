@@ -7,6 +7,7 @@
   font: 400 15px/22px Bahnschrift, "DIN Alternate", system-ui, sans-serif; color: var(--ink-1); background: var(--page);
   -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
   overflow-wrap: anywhere; /* a name without a space must not push its column wider */
+  text-wrap: pretty; /* no word stands alone in the last line */
 }
 @media (prefers-color-scheme: dark) { :root { --page: #101113; --ink-1: #F2F3F5; --ink-2: #A4A9B1; --rule: #2A2D32; --well: #1A1C20; --in-bg: #0E3320; --in-ink: #B8F2CB; --out-bg: #45160F; --out-ink: #FFC9BF; --bad: #FF8E7C; } }
 *, *::before, *::after { box-sizing: border-box; }
@@ -193,7 +194,7 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .code { margin: 0 -24px; font: 13px/20px "Cascadia Mono", Consolas, ui-monospace, monospace; }
 .code div { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; padding: 4px 24px 4px 20px; }
 /* A long line of code goes on in the next row, a little to the right. */
-.code code { font: inherit; white-space: pre-wrap; padding-left: 16px; text-indent: -16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.code code { font: inherit; white-space: pre-wrap; text-wrap-style: auto; padding-left: 16px; text-indent: -16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .code .gap { height: 8px; padding: 0; } .code .sign { text-align: center; } .code .in { background: var(--in-bg); color: var(--in-ink); } .code .out { background: var(--out-bg); color: var(--out-ink); }
 .rest { font-size: 13px; margin-top: 8px; }
 .files li { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; margin: 0 -24px; padding: 8px 24px; }
