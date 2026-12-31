@@ -187,7 +187,7 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 
 /* The panel. The code sits on the agent's dark wall; the file in use fills with its colour; what it did are stops on its line. */
 .side { overflow: hidden auto; display: grid; align-content: start; scrollbar-width: thin; }
-.side section { position: relative; padding: 20px 24px 8px; }
+.side section { position: relative; padding: 20px 24px 8px; background: var(--page); }
 .side h2 { font-size: 15px; line-height: 20px; font-weight: 700; margin-bottom: 8px; }
 .side .change { background: var(--deep); color: #FFFFFF; padding-bottom: 20px; }
 .file { display: grid; margin-bottom: 12px; } .file strong { font-size: 24px; line-height: 28px; } .file span { font-size: 13px; line-height: 18px; opacity: 0.86; }

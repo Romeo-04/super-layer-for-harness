@@ -1,6 +1,6 @@
 // The panel beside the plan: the code it changed last, the files, what it did (as stops on its own line) and its notes.
 import { lineOf, paintOf } from './paint.js';
-import { CSS, calm, glide } from './motion.js';
+import { CSS, calm, follow, glide } from './motion.js';
 import { base, dress, h, icon, many, notesOf, put, short, span, sync } from './parts.js';
 
 const FILES = 7, STOPS = 12, NOTES = 6, LINES = 9;
@@ -35,7 +35,9 @@ export function side(host) {
     [...code.children].forEach((e, i) => e.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 300, delay: Math.min(i, 6) * 45, easing: CSS.out, fill: 'backwards' }));
   }
 
-  function draw(a, now, still) {
+  // The code can get longer or shorter. The lists below it slide along.
+  const draw = (a, now, still) => follow([files.el, acts.el, notes.el], still, () => fill(a, now, still));
+  function fill(a, now, still) {
     const p = paintOf(a); dress(host, { '--deep': p.deep, '--hot': p.hot, '--on-hot': p.ink, ...lineOf(p) });
     showChange(a, still);
 
