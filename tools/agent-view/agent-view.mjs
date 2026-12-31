@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Agent view: one page that shows every Claude Code agent on this computer, its plan and what it does now.
-//   node agent-view.mjs [--open] [--port 4517] [--home <a Claude Code folder>]
+//   node agent-view.mjs [--open] [--background] [--port 4517] [--home <a Claude Code folder>] [--idle <minutes without a page>]
 // It reads the files that Claude Code already writes. It changes nothing and sends nothing out.
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
@@ -64,15 +64,28 @@ export function viewServer({ read, every = 1000 }) {
 
 // ---- Started from a terminal -----------------------------------------------------------------------
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const given = (name) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
-  const port = Number(given('port') ?? 4517), home = given('home'), url = `http://127.0.0.1:${port}/`;
-  const show = () => { if (!process.argv.includes('--open')) return; const [cmd, ...args] = { win32: ['cmd', '/c', 'start', '', url], darwin: ['open', url] }[process.platform] ?? ['xdg-open', url]; spawn(cmd, args, { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => {}).unref(); };
-  const server = viewServer({ read: watcher({ from: home ? [home] : undefined }) });
-  server.on('error', async (e) => {
-    if (e.code !== 'EADDRINUSE') throw e;
-    const mine = await fetch(url).then((r) => r.headers.has('X-Agent-View'), () => false);
-    console.log(mine ? `The agent view already runs: ${url}` : `Another program uses port ${port}. Try: node agent-view.mjs --port ${port + 1}`);
-    if (mine) show(); else process.exitCode = 1;
-  });
-  server.listen(port, '127.0.0.1', () => { console.log(`Agent view: ${url}  (made-up agents: ${url}?demo)\nStop it with Ctrl+C.`); show(); });
+  const has = (name) => process.argv.includes(`--${name}`), given = (name) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
+  const port = Number(given('port') ?? 4517), home = given('home'), idle = Number(given('idle') ?? 0) * 60e3, url = `http://127.0.0.1:${port}/`;
+  const show = () => { if (!has('open')) return; const [cmd, ...args] = { win32: ['cmd', '/c', 'start', '', url], darwin: ['open', url] }[process.platform] ?? ['xdg-open', url]; spawn(cmd, args, { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => {}).unref(); };
+  const say = (text, code = 0) => { console.log(text); process.exitCode = code; }, runs = (more) => { say(`Agent view: ${url}  (made-up agents: ${url}?demo)\n${more}`); show(); };
+  // Who answers on this port: this view, another program, or nobody.
+  const who = () => fetch(url, { signal: AbortSignal.timeout(2000) }).then((r) => (r.headers.has('X-Agent-View') ? 'view' : 'other'), (e) => (e.name === 'TimeoutError' ? 'other' : null));
+  const taken = (by) => (by === 'view' ? runs('It already runs.') : say(`Another program uses port ${port}. Try: node agent-view.mjs --port ${port + 1}`, 1));
+
+  if (has('background')) {
+    // A chat ends the programs that it started, and a terminal has to stay open. So a second process serves the page.
+    const by = await who(), minutes = given('idle') ?? '10'; if (by) taken(by); else {
+      const args = process.argv.slice(2).filter((a) => a !== '--background' && a !== '--open'); let ended = false;
+      spawn(process.execPath, [process.argv[1], ...args, '--idle', minutes], { detached: true, stdio: 'ignore', windowsHide: true }).on('exit', () => { ended = true; }).unref();
+      while (!ended && await who() !== 'view') await new Promise((r) => setTimeout(r, 100));
+      if (ended) say('The agent view did not start. Run it without --background to see why.', 1); else runs(`It ends by itself ${minutes} minutes after its last page is closed.`);
+    }
+  } else {
+    const server = viewServer({ read: watcher({ from: home ? [home] : undefined }) }); let last = Date.now();
+    server.on('error', async (e) => { if (e.code !== 'EADDRINUSE') throw e; taken(await who()); });
+    server.listen(port, '127.0.0.1', () => {
+      runs('Stop it with Ctrl+C.');
+      if (idle) setInterval(() => server.getConnections((_, n) => { if (n) last = Date.now(); else if (Date.now() - last > idle) process.exit(); }), Math.max(100, idle / 10));
+    });
+  }
 }
