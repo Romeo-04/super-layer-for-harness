@@ -36,6 +36,8 @@ one, say so and add a dated amendment. Do not edit its history.
 
 - Build software with `BUILD-WORKFLOW.md` and change screens with `DESIGN-WORKFLOW.md`, both in
   `{kit path}`. The look of this project is in `DESIGN.md`.
+- For work with three or more steps, keep a progress file in `.progress/`, from
+  `{kit path}/templates/progress.md`. Never commit it.
 - Architecture notes live in `docs/architecture/`. Update the note in the same change as the code.
 - Every pull request names its issue.
 - A change a person sees carries a recording of its test run. A frontend pull request embeds

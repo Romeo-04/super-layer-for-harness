@@ -30,6 +30,10 @@ and list it in your report.
    helpers.
 2. {steps}
 
+**Progress file.** Before the first change, copy the lower part of `{kit path}/templates/progress.md` to
+`.progress/{task}.md` in your worktree. Write your own steps in it and tick each one at the moment it is
+done. Do not commit it.
+
 **Tests.**
 - Update tests that assert changed behaviour. Do not delete coverage.
 - Add tests for the new behaviour. Each must be able to fail: revert the change, watch it fail,
