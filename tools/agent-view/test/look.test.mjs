@@ -30,6 +30,10 @@ for (const name of Object.keys(GLYPHS)) test(`the line for "${name}" stays smoot
   }
 });
 
+test('a stripe stays in its place when the wall turns light', () => {
+  for (const { name, stripes, ask } of PAINTS) for (const c of ask.stripes.filter((c) => stripes.includes(c))) assert.equal(ask.stripes.indexOf(c), stripes.indexOf(c), `${name}: ${c}`);
+});
+
 test('agents side by side never share a paint while there are enough', () => {
   const give = painter(), list = give(Array.from({ length: PAINTS.length }, (_, i) => ({ id: `agent-${i}` })));
   assert.equal(new Set(list.map((a) => paintOf(a).name)).size, PAINTS.length);

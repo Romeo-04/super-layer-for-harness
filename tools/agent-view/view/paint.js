@@ -1,14 +1,15 @@
 // The colours. Each agent owns one paint and keeps it in every view.
 // hot: the step it is on. deep: finished steps. stripes: the line, outer edge first. ask: the wall when it needs you.
+// A stripe keeps its colour on every wall. Only a pale one gets a strong colour on the light wall of a question.
 export const PAINTS = [
   { name: 'vermilion', hot: '#FF4A1C', ink: '#2B0413', deep: '#5A0B2E', stripes: ['#FFF1DC', '#FFC21A', '#FF9EC4'], ask: { wall: '#FFE7CC', ink: '#5A0B2E', stripes: ['#FF4A1C', '#FFB000', '#5A0B2E'] } },
-  { name: 'ultramarine', hot: '#2437F0', ink: '#FFFFFF', deep: '#0A0F4F', stripes: ['#FFFFFF', '#7FE3FF', '#FF8A3C'], ask: { wall: '#D3F3FF', ink: '#0A0F4F', stripes: ['#2437F0', '#FF8A3C', '#0A0F4F'] } },
+  { name: 'ultramarine', hot: '#2437F0', ink: '#FFFFFF', deep: '#0A0F4F', stripes: ['#FFFFFF', '#7FE3FF', '#FF8A3C'], ask: { wall: '#D3F3FF', ink: '#0A0F4F', stripes: ['#0A0F4F', '#2437F0', '#FF8A3C'] } },
   { name: 'marigold', hot: '#FFB300', ink: '#2E1600', deep: '#4A2500', stripes: ['#E8262A', '#FFF6DC', '#0E7C86'], ask: { wall: '#FFF1C9', ink: '#4A2500', stripes: ['#E8262A', '#FFB300', '#0E7C86'] } },
-  { name: 'green', hot: '#006F46', ink: '#FFFFFF', deep: '#002E22', stripes: ['#C8F542', '#FFFFFF', '#FFB300'], ask: { wall: '#DDF9B4', ink: '#002E22', stripes: ['#006F46', '#FFB300', '#002E22'] } },
-  { name: 'pink', hot: '#FF77B7', ink: '#3A0322', deep: '#5C0838', stripes: ['#FFFFFF', '#E4003A', '#FFC21A'], ask: { wall: '#FFE3F0', ink: '#5C0838', stripes: ['#E4003A', '#FFC21A', '#5C0838'] } },
-  { name: 'sky', hot: '#18B7D9', ink: '#03222F', deep: '#063B52', stripes: ['#FFFFFF', '#FF5A2B', '#FFD23A'], ask: { wall: '#D9F7FF', ink: '#063B52', stripes: ['#FF5A2B', '#FFD23A', '#063B52'] } },
-  { name: 'lime', hot: '#B9E61A', ink: '#142600', deep: '#1F3A00', stripes: ['#0B6B3A', '#FFFFFF', '#FF4FA0'], ask: { wall: '#F0FFC0', ink: '#1F3A00', stripes: ['#0B6B3A', '#FF4FA0', '#1F3A00'] } },
-  { name: 'graphite', hot: '#2B2F38', ink: '#FFFFFF', deep: '#0B0C0F', stripes: ['#FFFFFF', '#FF4A1C', '#FFC21A'], ask: { wall: '#ECEEF2', ink: '#0B0C0F', stripes: ['#FF4A1C', '#FFC21A', '#0B0C0F'] } },
+  { name: 'green', hot: '#006F46', ink: '#FFFFFF', deep: '#002E22', stripes: ['#C8F542', '#FFFFFF', '#FFB300'], ask: { wall: '#DDF9B4', ink: '#002E22', stripes: ['#006F46', '#002E22', '#FFB300'] } },
+  { name: 'pink', hot: '#FF77B7', ink: '#3A0322', deep: '#5C0838', stripes: ['#FFFFFF', '#E4003A', '#FFC21A'], ask: { wall: '#FFE3F0', ink: '#5C0838', stripes: ['#5C0838', '#E4003A', '#FFC21A'] } },
+  { name: 'sky', hot: '#18B7D9', ink: '#03222F', deep: '#063B52', stripes: ['#FFFFFF', '#FF5A2B', '#FFD23A'], ask: { wall: '#D9F7FF', ink: '#063B52', stripes: ['#063B52', '#FF5A2B', '#FFD23A'] } },
+  { name: 'lime', hot: '#B9E61A', ink: '#142600', deep: '#1F3A00', stripes: ['#0B6B3A', '#FFFFFF', '#FF4FA0'], ask: { wall: '#F0FFC0', ink: '#1F3A00', stripes: ['#0B6B3A', '#1F3A00', '#FF4FA0'] } },
+  { name: 'graphite', hot: '#2B2F38', ink: '#FFFFFF', deep: '#0B0C0F', stripes: ['#FFFFFF', '#FF4A1C', '#FFC21A'], ask: { wall: '#ECEEF2', ink: '#0B0C0F', stripes: ['#0B0C0F', '#FF4A1C', '#FFC21A'] } },
 ];
 
 // ---- Mixing in OKLab, so a blend of two paints stays as vivid as its ends ------------------------
