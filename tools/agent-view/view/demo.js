@@ -20,7 +20,7 @@ const STORY = [
   [33.7, 1.4, 'guide', 'Loading the code-review skill', null, null, true, { tool: 'Skill', skill: 'code-review' }],
   [35.4, 1.6, 'read', 'Reading', `${C}/src/seats/lock.test.ts`],
   [37.4, 6.6, 'ask', 'Asking you a question'],
-  [44.6, 1.8, 'change', 'Writing', `${C}/src/seats/switch.ts`, ["+export const seatLock = flag('seat-lock', { ferries: ['north'] })"]],
+  [44.6, 1.8, 'change', 'Writing', `${C}/src/seats/switch.ts`, ["+export const seatLock = flag('seat-lock', { ferries: ['north'] })"], true, { tool: 'Write' }],
   [48.2, 3, 'run', 'Push the branch'],
 ];
 const TURNS = [0, 15.2, 28, 34.4, 47.4, 53]; // the story opens in step 3; then when step 4, 5, 6, 7 start, and when all are done
@@ -31,7 +31,7 @@ export function demo(t, now = Date.now()) {
   t = Math.min(t, LENGTH);
   const t0 = now - t * 1e3, at = (s) => t0 + s * 1e3;
   const act = ([s, len, kind, label, target, lines, ok, via], i, list, end = t) => ({ id: `${label}${s}`, t: at(s), end: s + len <= end ? at(s + len) : undefined, ok: s + len <= end ? ok !== false : undefined, kind, label, target: target ?? undefined, lines, tool: TOOL[kind], ...via });
-  const past = [[-2270, 1, 'guide', 'Loading the build-workflow skill', null, null, true, { tool: 'Skill', skill: 'build-workflow' }], [-2230, 2, 'read', 'Reading', `${C}/src/calendar/book.ts`], [-2190, 1, 'read', 'Searching for "bookSeat"'], [-2100, 330, 'delegate', 'Handing over: Find every place that books a seat'], [-1560, 4, 'change', 'Writing', `${C}/src/seats/lock.test.ts`], [-440, 21, 'check', 'Run the booking tests', null, null, false]];
+  const past = [[-2270, 1, 'guide', 'Loading the build-workflow skill', null, null, true, { tool: 'Skill', skill: 'build-workflow' }], [-2230, 2, 'read', 'Reading', `${C}/src/calendar/book.ts`], [-2190, 1, 'read', 'Searching for "bookSeat"'], [-2100, 330, 'delegate', 'Handing over: Find every place that books a seat'], [-1560, 4, 'change', 'Writing', `${C}/src/seats/lock.test.ts`, null, true, { tool: 'Write' }], [-440, 21, 'check', 'Run the booking tests', null, null, false]];
   const acts = [...past, ...STORY].filter(([s]) => s <= t).map(act);
   const turn = TURNS.findLastIndex((s) => t >= s), step = 2 + turn, over = turn === TURNS.length - 1, asking = t >= 37.4 && t < 44;
   const ago = (minutes) => t0 - minutes * MIN, starts = [-2280, -1700, -390, ...TURNS.slice(1)];
