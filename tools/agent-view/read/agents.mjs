@@ -76,7 +76,7 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
   // The progress file it wrote comes first, then its to-do list, then a progress file it only read.
   // A helper reads the file of its parent, so that last one does not count for a helper.
   async function planFor(f, parent) {
-    const first = async (least) => { for (const file of plansOf(f, least)) { const plan = await planOf(file); if (plan) return plan; } }, own = await first(NAMED);
+    const first = async (least) => { for (const file of plansOf(f, least)) { const plan = await planOf(file); if (plan) return { ...plan, given: file }; } }, own = await first(NAMED);
     if (own?.steps.length) return timed(own, f);
     if (f.list?.steps.length) return timed({ goal: undefined, log: [], notes: [], ...own, steps: f.list.steps }, f);
     return own ? timed(own, f) : parent ? undefined : timed(await first(READ), f);
@@ -84,9 +84,10 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
   // When a step began and ended: what the agent wrote, else what was seen here, else the end of the step before.
   function timed(plan, f) {
     if (!plan) return;
-    const { seen, now, file, ...rest } = plan, wrote = f.steps.get(tidy(file ?? '')); let before;
+    const { seen, now, file, given, ...rest } = plan, wrote = f.steps.get(tidy(file ?? '')) ?? f.steps.get(given); let before;
     return { ...rest, file: file && tidy(file), log: plan.log.slice(-20).map((l) => clip(l, 400)), steps: plan.steps.map(({ name, ...s }) => {
-      const at = (key) => s[key] ?? wrote?.get(name)?.[key] ?? seen?.get(name)?.[key], startedAt = s.state === 'todo' ? undefined : at('startedAt') ?? before, doneAt = s.state === 'done' ? at('doneAt') : undefined; before = doneAt;
+      const said = wrote?.get(name) ?? [...wrote ?? []].find(([k, w]) => name.startsWith(k) && w.state === s.state)?.[1]; // a command can cut a name short
+      const at = (key) => s[key] ?? said?.[key] ?? seen?.get(name)?.[key], startedAt = s.state === 'todo' ? undefined : at('startedAt') ?? before, doneAt = s.state === 'done' ? at('doneAt') : undefined; before = doneAt;
       const mine = startedAt ? f.acts.filter((a) => a.t >= startedAt && a.t < (doneAt ?? Infinity)) : [];
       return { ...s, text: clip(s.text, 240), startedAt, doneAt, ...(mine.length && { acts: mine.length, failed: mine.filter((a) => a.kind === 'check' && a.ok === false).length, files: [...new Set(mine.filter((a) => a.kind === 'change' && a.target).map((a) => a.target))].slice(0, 12) }) };
     }) };

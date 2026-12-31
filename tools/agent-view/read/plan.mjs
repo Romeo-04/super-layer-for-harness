@@ -38,6 +38,27 @@ export function stepIn(line) {
   return task && { name: `task ${task[1]}`, state: /blocked/i.test(task[2]) ? 'blocked' : /complete|done/i.test(task[2]) ? 'done' : 'now' };
 }
 
+// What a tool wrote about the steps: name -> state. Whole lines of the file, or a command that changes a line of it:
+//   sed -i 's/- \[>\] Draw/- [x] Draw/'     replace('- [>] Draw it', '- [x] Draw it')     echo "Task 2: complete" >> ...
+// A command can cut a name short, and can hold the old words before the new ones. known: the steps so far.
+const MARK = /\[([ xX>!~])\] ((?:[^"'`\\/|;]|\b'\b)+)/g;
+export function stepsIn(text, known) {
+  const marks = new Map(), said = new Map();
+  for (const line of text.split(/\r?\n/)) {
+    const found = [...line.matchAll(MARK)], own = stepIn(line);
+    if (!found.length) { for (const s of own ? [own] : line.split(/["']/).map(stepIn)) if (s) said.set(s.name, s.state); continue; }
+    for (const [, sign, words] of found) {
+      const cut = nameOf(words), whole = found.length === 1 && own?.name, name = whole && (known.has(whole) || !known.has(cut)) ? whole : cut, state = STATE[sign.toLowerCase()];
+      if (name) marks.set(name, { from: marks.get(name)?.from ?? state, state });
+    }
+  }
+  for (const [name, { from, state }] of marks) {
+    const like = known.has(name) ? [name] : [...known.keys()].filter((k) => k.startsWith(name)), was = (k) => known.get(k).state;
+    said.set(like.find((k) => (from === state ? was(k) !== state : was(k) === from)) ?? like[0] ?? name, state);
+  }
+  return said;
+}
+
 const field = (text, name) => plain(new RegExp(`^\\W*${name}\\W*:\\W*(.+)$`, 'mi').exec(text)?.[1] ?? '') || undefined;
 const part = (text, ...names) => { for (const n of names) { const hit = new RegExp(`^##+ ${n}\\b.*$`, 'mi').exec(text); if (hit) return text.slice(hit.index + hit[0].length).split(/^##? /m)[0]; } return ''; };
 const items = (text) => (text.match(/^\s{0,3}(?:[-*+]|\d+[.)])\s+.+$/gm) ?? []).map((l) => plain(l.replace(/^\s*(?:[-*+]|\d+[.)])\s+(\[.\]\s+)?/, '')));

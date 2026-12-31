@@ -70,6 +70,15 @@ test('the plan it keeps comes before a list, and a list before a plan it only re
   assert.deepEqual(['b', 'c'].map((id) => of(id).plan.steps.map((s) => s.text)), [['From the list'], ['From another agent']]);
 });
 
+test('a step keeps its time when a session only changed a plan it did not make', async (t) => {
+  const made = madeUpHome([]); t.after(made.remove);
+  const file = made.write(path.join(made.home, 'work', '.progress', 'own.md'), '## Plan\n- [x] Read the seats\n- [x] Lock the row\n- [>] Show it\n').replaceAll('\\', '/');
+  const tick = call(30, 'a', 'Bash', { command: `sed -i 's/- \\[>\\] Lock/- [x] Lock/; s/- \\[ \\] Show/- [>] Show/' ${file}` });
+  made.write(path.join(made.home, 'projects', 'C--work-a', 'a.jsonl'), [user(60, 'Go on'), tick, result(29, 'a', {})].map((r) => `${JSON.stringify(r)}\n`).join(''));
+  const { agents: [a] } = await watcher({ from: [made.home], isRunning })(), known = ({ startedAt, doneAt }) => [!!startedAt, !!doneAt];
+  assert.deepEqual(a.plan.steps.map(known), [[false, false], [false, true], [true, false]]);
+});
+
 test('a progress file that does not exist does not hide the plan', async (t) => {
   const made = madeUpHome([]); t.after(made.remove);
   const file = made.write(path.join(made.home, 'work', '.progress', 'own.md'), '- [x] Read\n- [>] Lock\n'), test = `cat > test.sh <<'EOF'\necho "- [>] Made up" >> .progress/made-up.md\nEOF`;

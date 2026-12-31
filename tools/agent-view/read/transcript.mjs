@@ -3,7 +3,7 @@
 // in the background, one file at a time.
 import { promises as fs } from 'node:fs';
 import { describe } from './action.mjs';
-import { READ, WROTE, isOwnPlan, isPlan, nameOf, planInCommand, stepIn } from './plan.mjs';
+import { READ, WROTE, isOwnPlan, isPlan, nameOf, planInCommand, stepsIn } from './plan.mjs';
 import { clip, plain, tidy } from './text.mjs';
 
 const FIRST = 4e6, PIECE = 2e6, KEEP = 1500, CODE_LINES = 40;
@@ -11,7 +11,7 @@ const OTHER = /^\{"type":"(?!(?:assistant|user|attachment|ai-title|custom-title|
 const WANTED = /"type":"(?:assistant|user|ai-title|custom-title|agent-name|pr-link|instructions|hook_[a-z_]+)"/;
 const SCOPE = { User: 'every project', Project: 'this project', Local: 'this project, only you', AutoMem: 'its memory', Managed: 'your organisation' };
 
-const fresh = (offset) => ({ offset, rest: Buffer.alloc(0), version: 0, open: new Map(), behind: new Map(), acts: [], files: new Map(), skills: new Map(), servers: new Map(), tools: new Map(), hooks: new Map(), rules: new Map(), checks: { ok: 0, failed: 0 }, spans: [], turn: null, plans: new Map(), steps: new Map() });
+const fresh = (offset) => ({ offset, rest: Buffer.alloc(0), version: 0, open: new Map(), behind: new Map(), acts: [], files: new Map(), skills: new Map(), servers: new Map(), tools: new Map(), hooks: new Map(), rules: new Map(), checks: { ok: 0, failed: 0 }, spans: [], turn: null, plans: new Map(), steps: new Map(), marks: new Map() });
 const count = (map, key) => map.set(key, (map.get(key) ?? 0) + 1);
 
 export function follower({ first = FIRST } = {}) {
@@ -135,7 +135,7 @@ function began(f, { id, name, input }, t) {
   const path = input?.file_path, shell = input?.command && planInCommand(input.command, f.cwd);
   const plan = isPlan(path) ? { path: tidy(path), how: name === 'Read' ? READ : WROTE, text: input.content ?? input.new_string } : shell && { ...shell, text: input.command };
   if (plan) used(f, plan.path, plan.how);
-  if (plan?.how > READ) stamp(f, plan.path, plan.text, t);
+  if (plan?.how > READ) f.marks.set(id, () => stamp(f, plan.path, plan.text, t));
   if (/(^|__)(TodoWrite|update_plan)$/.test(name)) listed(f, input, t);
 }
 function touched(f, path, what, t) { const x = f.files.get(path) ?? { path, reads: 0, edits: 0 }; x[what]++; x.last = t; f.files.set(path, x); return x; }
@@ -144,13 +144,12 @@ function touched(f, path, what, t) { const x = f.files.get(path) ?? { path, read
 // only read. Among those its own in .progress/ comes before a shared one of the project, and a newer one before an older one.
 const used = (f, file, how) => { const had = f.plans.get(file) ?? 0; f.plans.delete(file); f.plans.set(file, Math.max(had, how)); };
 export const plansOf = (f, least) => [...f.plans].reverse().filter(([, how]) => how >= least).sort(([a, x], [b, y]) => y - x || isOwnPlan(b) - isOwnPlan(a)).map(([file]) => file);
-// When a step was started or finished: the moment the agent wrote it down.
+// When a step was started or finished: the moment the agent wrote it down. It counts once the tool has done its work.
 function stamp(f, path, text, t) {
   const steps = f.steps.get(tidy(path)) ?? new Map(); f.steps.set(tidy(path), steps);
-  for (const line of String(text ?? '').split('\n')) {
-    const s = stepIn(line), had = s && steps.get(s.name);
-    if (!s || had?.state === s.state) continue;
-    steps.set(s.name, s.state === 'done' ? { ...had, state: 'done', doneAt: t } : s.state === 'todo' ? { state: 'todo' } : { state: s.state, startedAt: had?.startedAt ?? t });
+  for (const [name, state] of stepsIn(String(text ?? ''), steps)) {
+    const had = steps.get(name);
+    if (had?.state !== state) steps.set(name, state === 'done' ? { ...had, state, doneAt: t } : state === 'todo' ? { state } : { state, startedAt: had?.startedAt ?? t });
   }
 }
 
@@ -168,8 +167,9 @@ function listed(f, input, t) {
 }
 
 function finished(f, b, result, t) {
-  const act = f.open.get(b.tool_use_id);
-  f.open.delete(b.tool_use_id);
+  const act = f.open.get(b.tool_use_id), mark = f.marks.get(b.tool_use_id);
+  f.open.delete(b.tool_use_id); f.marks.delete(b.tool_use_id);
+  if (!b.is_error) mark?.();
   if (!act) return;
   if (result?.backgroundTaskId || result?.isAsync) { act.behind = true; f.behind.set(act.id, act); return; } // it goes on in the background
   close(f, act, t, !b.is_error);

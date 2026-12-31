@@ -83,12 +83,28 @@ test('a step gets its times from the moment the agent wrote it down', async () =
   assert.equal(f.files.size, 0);
 });
 
+test('a step gets its times from a command too, also when the command cuts its name short', async () => {
+  const file = '.progress/seats.md', run = (ago, id, command, failed) => [call(ago, id, 'Bash', { command }), result(ago - 1, id, {}, failed)];
+  const first = run(90, 'a', `cat > ${file} <<'EOF'\n## Plan\n- [>] Read src/seats.ts\n- [ ] Don't lose a seat\n- [ ] Don't sell one twice\n- [ ] Show it (on a phone)\nEOF`);
+  const f = await read(...first, ...run(70, 'b', `sed -i 's/- \\[>\\] Read/- [x] Read/; s/- \\[ \\] Don.t lose/- [>] Don'"'"'t lose/' ${file}`),
+    ...run(50, 'c', `python fix.py ${file} --write "- [>] Don't lose a seat\\n- [ ] Don't sell" "- [x] Don't lose a seat\\n- [>] Don't sell"`, true), // it failed, so nothing changed
+    ...run(40, 'd', `sed -i "s/- \\[>\\] Don/- [x] Don/" ${file}`),
+    ...run(20, 'e', `python -c "p = '${file}'; s = open(p).read(); open(p, 'w').write(s.replace('- [ ] Show it', '- [!] Show it'))"`)), [steps] = f.steps.values(), ago = (t) => t && Math.round((Date.parse(at(0)) - t) / 1e3);
+  assert.deepEqual([...steps].map(([name, s]) => [name, s.state, ago(s.startedAt), ago(s.doneAt)]), [['read src/seats.ts', 'done', 90, 70], ["don't lose a seat", 'done', 70, 40], ["don't sell one twice", 'todo', undefined, undefined], ['show it (on a phone)', 'blocked', 20, undefined]]);
+});
+
 test('a progress file it wrote stands before one that a script names, and before one it only read', async () => {
   const run = (ago, id, command) => [call(ago, id, 'Bash', { command }), result(ago - 1, id, {})], tool = (ago, id, name, input) => [call(ago, id, name, input), result(ago - 1, id, {})];
   const f = await read(...run(90, 'a', 'cat /work/.progress/read.md'), ...run(80, 'b', "cat > /work/.progress/own.md <<'EOF'\n- [>] Read\nEOF"), ...run(70, 'c', `python -c "s = open('/work/.progress/other.md').read(); open('/work/all.txt', 'w').write(s)"`),
     ...tool(60, 'd', 'Read', { file_path: '/work/.progress/late.md' }), ...tool(50, 'e', 'Write', { file_path: '/work/progress.md', content: 'x' }), ...run(40, 'f', "sed -i 's/a/b/; s/c/d/' /work/a.ts && cat /work/.progress/seen.md")), names = (least) => plansOf(f, least).map((p) => p.split('/').pop());
   assert.deepEqual(names(2), ['own.md', 'progress.md', 'seen.md', 'other.md']);
   assert.deepEqual(names(1).slice(4), ['late.md', 'read.md']);
+});
+
+test('a ledger that is kept with echo gives the times of its tasks', async () => {
+  const add = (ago, id, words) => [call(ago, id, 'Bash', { command: `npm test && echo "${words}" >> .superpowers/sdd/seats/progress.md` }), result(ago - 1, id, {})];
+  const f = await read(...add(60, 'a', 'Task 1: complete (4 tests pass)'), ...add(20, 'b', "Task 2: complete (it's fast)")), [steps] = f.steps.values();
+  assert.deepEqual([...steps], [['task 1', { state: 'done', doneAt: Date.parse(at(60)) }], ['task 2', { state: 'done', doneAt: Date.parse(at(20)) }]]);
 });
 
 test('a to-do list that is kept with a tool is a plan too', async () => {
