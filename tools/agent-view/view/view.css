@@ -253,7 +253,7 @@ button.row:active .mark { transform: translate(-50%, -50%) scale(0.9); }
   .list { display: flex; overflow: auto hidden; scroll-snap-type: x proximity; scrollbar-width: none; padding-top: 8px; }
   .agent, .group { flex: 0 0 auto; width: 216px; scroll-snap-align: start; } .agent button { height: 100%; padding: 12px; }
   .agent button::before { clip-path: inset(100% 0 0 0); } .agent.sub button { padding: 12px; } .group { width: 148px; } .group button, .group.all button { height: 100%; padding: 12px; font-size: 13px; }
-  main { height: auto; overflow: visible; } .stage { position: relative; overflow: visible; }
+  main { height: auto; overflow: visible; } .stage { position: relative; overflow: clip visible; }
   .side { grid-template-columns: minmax(0, 1fr); } .side section { padding-inline: 16px; } .code, .files li { margin-inline: -16px; } .files li, .code div { padding-inline: 16px; }
   .headline { padding: 16px 16px 16px var(--text); } .row { padding-right: 16px; } .parent { min-height: 44px; margin: -12px 0 -8px; }
   .ruler { padding: 8px 16px 28px; } .choose button, .flat { min-height: 44px; } .keys { margin-left: 0; gap: 12px; } .flat { padding: 0 8px; margin: 0 -8px 0 auto; } .say { left: 16px; right: 64px; } .others, .events { padding-inline: 16px; }
