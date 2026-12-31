@@ -52,7 +52,7 @@ export function side(host) {
       const [stop, words, when] = e.children, state = x.ok === false ? 'failed' : !x.end ? 'running' : 'ok';
       if (e.dataset.state !== state) { e.dataset.state = state; stop.replaceChildren(icon(x.kind, 14)); }
       put(words, `${x.label}${x.target ? ` ${base(x.target)}` : ''}${state === 'failed' ? ', failed' : ''}`);
-      put(when, x.end ? span(now - x.end) : 'now');
+      put(when, x.end ? span(now - x.t) : 'now');
     }));
 
     const { title, items } = notesOf(a), said = items.slice(0, NOTES); notes.el.hidden = !said.length; put(notes.el.firstChild, title);
