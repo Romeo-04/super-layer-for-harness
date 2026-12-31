@@ -85,12 +85,16 @@ test('an issue is a number, a number with a title, or an address', () => {
 });
 
 test('a progress file that is kept through the shell is found, and reading it is not writing it', windows, () => {
-  const found = (command, cwd = 'C:/work') => { const f = planInCommand(command, cwd); return f && [f.path, f.written]; };
+  const found = (command, cwd = 'C:/work') => { const f = planInCommand(command, cwd); return f && [f.path, f.how > 1]; };
   assert.deepEqual(found("cat > .progress/seats.md <<'EOF'\n- [x] a\nEOF"), [tidy('C:/work/.progress/seats.md'), true]);
   assert.deepEqual(found("cd /d/other && sed -i 's/a/b/' .progress/seats.md"), ['D:/other/.progress/seats.md', true]);
   assert.deepEqual(found('cat C:/work/.progress/seats.md 2>/dev/null'), ['C:/work/.progress/seats.md', false]);
   assert.deepEqual(found('head ~/kit/.progress/seats.md'), [tidy(`${homedir()}/kit/.progress/seats.md`), false]);
-  assert.equal(found('ls .progress'), undefined);
+  assert.deepEqual(found('npm test && echo "Task 2: complete" >> .superpowers/sdd/seats/progress.md'), [tidy('C:/work/.superpowers/sdd/seats/progress.md'), true]);
+  assert.deepEqual([`sed -E -i 's/a/b/'`, `perl -pi -e 's/a/b/'`, `sed -n '1,9p'`].map((c) => found(`${c} .progress/seats.md`)[1]), [true, true, false]);
+  assert.deepEqual(found("cd web && sed -i 's/a/b/' progress.md"), [tidy('C:/work/web/progress.md'), true]);
+  assert.deepEqual(found('cat >> "C:/Users/Jane Doe/ferry/.progress/seats.md" <<EOF\n- [x] a\nEOF'), ['C:/Users/Jane Doe/ferry/.progress/seats.md', true]);
+  assert.deepEqual(['ls .progress', 'cat my-progress.md', 'npm run progress'].map((c) => found(c)), [undefined, undefined, undefined]);
 });
 
 test('git names new files, moved files and changed lines', () => {

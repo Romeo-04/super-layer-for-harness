@@ -3,10 +3,10 @@
 import { existsSync, promises as fs } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { planReader } from './plan.mjs';
+import { NAMED, READ, planReader } from './plan.mjs';
 import { inGit, projectReader } from './project.mjs';
 import { clip, firstWords, tidy } from './text.mjs';
-import { follower } from './transcript.mjs';
+import { follower, plansOf } from './transcript.mjs';
 import { painter } from '../view/paint.js';
 
 const MIN = 60e3, HOUR = 60 * MIN;
@@ -76,10 +76,10 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
   // The progress file it wrote comes first, then its to-do list, then a progress file it only read.
   // A helper reads the file of its parent, so that last one does not count for a helper.
   async function planFor(f, parent) {
-    const own = f.progress && await planOf(f.progress);
+    const first = async (least) => { for (const file of plansOf(f, least)) { const plan = await planOf(file); if (plan) return plan; } }, own = await first(NAMED);
     if (own?.steps.length) return timed(own, f);
     if (f.list?.steps.length) return timed({ goal: undefined, log: [], notes: [], ...own, steps: f.list.steps }, f);
-    return own ? timed(own, f) : !parent && f.readPlan ? timed(await planOf(f.readPlan), f) : undefined;
+    return own ? timed(own, f) : parent ? undefined : timed(await first(READ), f);
   }
   // When a step began and ended: what the agent wrote, else what was seen here, else the end of the step before.
   function timed(plan, f) {

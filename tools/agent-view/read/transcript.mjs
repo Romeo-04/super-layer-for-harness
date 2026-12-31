@@ -3,7 +3,7 @@
 // in the background, one file at a time.
 import { promises as fs } from 'node:fs';
 import { describe } from './action.mjs';
-import { isOwnPlan, isPlan, nameOf, planInCommand, stepIn } from './plan.mjs';
+import { READ, WROTE, isOwnPlan, isPlan, nameOf, planInCommand, stepIn } from './plan.mjs';
 import { clip, plain, tidy } from './text.mjs';
 
 const FIRST = 4e6, PIECE = 2e6, KEEP = 1500, CODE_LINES = 40;
@@ -11,7 +11,7 @@ const OTHER = /^\{"type":"(?!(?:assistant|user|attachment|ai-title|custom-title|
 const WANTED = /"type":"(?:assistant|user|ai-title|custom-title|agent-name|pr-link|instructions|hook_[a-z_]+)"/;
 const SCOPE = { User: 'every project', Project: 'this project', Local: 'this project, only you', AutoMem: 'its memory', Managed: 'your organisation' };
 
-const fresh = (offset) => ({ offset, rest: Buffer.alloc(0), version: 0, open: new Map(), behind: new Map(), acts: [], files: new Map(), skills: new Map(), servers: new Map(), tools: new Map(), hooks: new Map(), rules: new Map(), checks: { ok: 0, failed: 0 }, spans: [], turn: null, steps: new Map() });
+const fresh = (offset) => ({ offset, rest: Buffer.alloc(0), version: 0, open: new Map(), behind: new Map(), acts: [], files: new Map(), skills: new Map(), servers: new Map(), tools: new Map(), hooks: new Map(), rules: new Map(), checks: { ok: 0, failed: 0 }, spans: [], turn: null, plans: new Map(), steps: new Map() });
 const count = (map, key) => map.set(key, (map.get(key) ?? 0) + 1);
 
 export function follower({ first = FIRST } = {}) {
@@ -133,14 +133,17 @@ function began(f, { id, name, input }, t) {
   if (act.target) touched(f, act.target, act.kind === 'change' ? 'edits' : 'reads', t);
   if (act.kind === 'ask') act.ask = { t, questions: (input.questions ?? [{ question: 'Do you agree with this plan?' }]).map((q) => ({ question: clip(plain(q.question), 400), options: (q.options ?? []).map((o) => clip(plain(o.label), 120)) })) };
   const path = input?.file_path, shell = input?.command && planInCommand(input.command, f.cwd);
-  if (isPlan(path)) name === 'Read' ? f.readPlan = path : (wrote(f, path), stamp(f, path, input.content ?? input.new_string, t));
-  if (shell) shell.written ? (wrote(f, shell.path), stamp(f, shell.path, input.command, t)) : f.readPlan ??= shell.path;
+  const plan = isPlan(path) ? { path: tidy(path), how: name === 'Read' ? READ : WROTE, text: input.content ?? input.new_string } : shell && { ...shell, text: input.command };
+  if (plan) used(f, plan.path, plan.how);
+  if (plan?.how > READ) stamp(f, plan.path, plan.text, t);
   if (/(^|__)(TodoWrite|update_plan)$/.test(name)) listed(f, input, t);
 }
 function touched(f, path, what, t) { const x = f.files.get(path) ?? { path, reads: 0, edits: 0 }; x[what]++; x.last = t; f.files.set(path, x); return x; }
 
-// Its own plan in .progress/ wins over a shared progress file of the project.
-const wrote = (f, path) => { if (isOwnPlan(path) || !isOwnPlan(f.progress)) f.progress = path; };
+// The progress files it used, the best one first: one that it wrote, then one that a script of it names, then one that it
+// only read. Among those its own in .progress/ comes before a shared one of the project, and a newer one before an older one.
+const used = (f, file, how) => { const had = f.plans.get(file) ?? 0; f.plans.delete(file); f.plans.set(file, Math.max(had, how)); };
+export const plansOf = (f, least) => [...f.plans].reverse().filter(([, how]) => how >= least).sort(([a, x], [b, y]) => y - x || isOwnPlan(b) - isOwnPlan(a)).map(([file]) => file);
 // When a step was started or finished: the moment the agent wrote it down.
 function stamp(f, path, text, t) {
   const steps = f.steps.get(tidy(path)) ?? new Map(); f.steps.set(tidy(path), steps);
@@ -199,7 +202,7 @@ function changed(f, r, act, t) {
   const d = r.bashEditDiff;
   if (!d) return;
   for (const x of d.files ?? []) {
-    if (isPlan(x.filePath)) { wrote(f, x.filePath); stamp(f, x.filePath, x.hunks.flatMap((k) => k.lines).filter((l) => l[0] === '+').map((l) => l.slice(1)).join('\n'), t); if (isOwnPlan(x.filePath)) continue; }
+    if (isPlan(x.filePath)) { used(f, tidy(x.filePath), WROTE); stamp(f, x.filePath, x.hunks.flatMap((k) => k.lines).filter((l) => l[0] === '+').map((l) => l.slice(1)).join('\n'), t); if (isOwnPlan(x.filePath)) continue; }
     const path = tidy(x.filePath); touched(f, path, 'edits', t); show(f, path, x.hunks.map((k) => k.lines), t);
   }
   const shown = new Set((d.files ?? []).map((x) => tidy(x.filePath)));

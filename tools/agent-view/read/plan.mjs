@@ -12,11 +12,17 @@ export const isPlan = (p) => isOwnPlan(p) || /(^|[\\/])progress[^\\/]*\.md$/i.te
 
 // An agent can also keep its progress file through the shell. Such a file is often ignored by git, so the
 // transcript does not list it as a changed file. The path then stands only in the command.
+// how: WROTE when the command writes to this very file, NAMED when it writes and this file is named in it, else READ.
+export const WROTE = 3, NAMED = 2, READ = 1;
+const FILE = String.raw`(?:\.progress[\\/][\w.-]+|\.superpowers[\\/]sdd[\\/][\w.\\/-]*progress|(?<![\w.-])progress[\w-]*)\.md\b`;
+const PATH = new RegExp(String.raw`["']((?:~|[a-z]:)?[\\/][^"'\n]*${FILE})|(?:^|[\s"'=>(])((?:~|[a-z]:)?[\w.\\/-]*${FILE})`, 'i'); // only a whole path in quotes can hold a space
+const SED = String.raw`\b(?:sed|perl)\b(?:(?!&&).)* -(?:\w{0,3}i\w{0,4}|-in-place)\b`, PUT = String.raw`\b(?:set-content|add-content|out-file)\b`;
+const WRITES = new RegExp(String.raw`(?:>|\btee\b(?: -a)?)\s*(?:"[^"\n]*|'[^'\n]*|[^\s"'<>|;&]*)${FILE}|${SED}(?:(?!&&).)*${FILE}|${PUT}[^|;]*${FILE}`, 'i'), NAMES = new RegExp(String.raw`${SED}|\bwrite|${PUT}`, 'i');
 export function planInCommand(command, cwd = '.') {
-  const at = /(?:^|[\s"'=>(])((?:~|[a-z]:)?[\w.\\/-]*\.progress[\\/][\w.-]+\.md)/i.exec(command)?.[1];
+  const hit = PATH.exec(command), at = hit?.[1] ?? hit?.[2];
   if (!at) return;
   const full = (p) => tidy(p.replace(/^["']|["']$/g, '').replace(/^~/, homedir())), into = /^\s*cd\s+("[^"]*"|'[^']*'|\S+)/.exec(command)?.[1] ?? '.';
-  return { path: tidy(path.resolve(tidy(cwd), full(into), full(at))), written: /(>|\btee( -a)?)\s*["']?[^\s"'<>|;&]*\.progress[\\/]|\bsed -i|\bwrite|set-content|add-content|out-file/i.test(command) };
+  return { path: tidy(path.resolve(tidy(cwd), full(into), full(at))), how: WRITES.test(command) ? WROTE : NAMES.test(command) ? NAMED : READ };
 }
 
 const STATE = { x: 'done', '>': 'now', '!': 'blocked', '~': 'now', ' ': 'todo' };

@@ -70,6 +70,14 @@ test('the plan it keeps comes before a list, and a list before a plan it only re
   assert.deepEqual(['b', 'c'].map((id) => of(id).plan.steps.map((s) => s.text)), [['From the list'], ['From another agent']]);
 });
 
+test('a progress file that does not exist does not hide the plan', async (t) => {
+  const made = madeUpHome([]); t.after(made.remove);
+  const file = made.write(path.join(made.home, 'work', '.progress', 'own.md'), '- [x] Read\n- [>] Lock\n'), test = `cat > test.sh <<'EOF'\necho "- [>] Made up" >> .progress/made-up.md\nEOF`;
+  made.write(path.join(made.home, 'projects', 'C--work-a', 'a.jsonl'), [user(60, 'Go on'), call(50, 'a', 'Edit', { file_path: file, new_string: '- [x] Read' }), result(49, 'a', {}), call(30, 'b', 'Bash', { command: test }), result(29, 'b', {})].map((r) => `${JSON.stringify(r)}\n`).join(''));
+  const { agents: [a] } = await watcher({ from: [made.home], isRunning })();
+  assert.deepEqual(a.plan?.steps.map((s) => s.text), ['Read', 'Lock']);
+});
+
 test('a file write that stays open probably waits for a permission', async (t) => {
   const { by } = await look(t, [{ id: 'held', pid: RUNS, status: 'busy', records: [user(60, 'One'), call(50, 'a', 'Edit', { file_path: '/a.ts' })] }, { id: 'quick', pid: RUNS, status: 'busy', records: [user(60, 'Two'), call(5, 'a', 'Edit', { file_path: '/a.ts' })] }]);
   assert.deepEqual([by('held').hold, by('quick').hold], [true, undefined]);

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { follower } from '../read/transcript.mjs';
+import { follower, plansOf } from '../read/transcript.mjs';
 import { at, call, lines, madeUpHome, result, says, user } from './made-up.mjs';
 
 const made = madeUpHome([]); let n = 0;
@@ -81,6 +81,14 @@ test('a step gets its times from the moment the agent wrote it down', async () =
   const f = await read(call(90, 'a', 'Write', plan('>', ' ')), result(89, 'a'), call(50, 'b', 'Write', plan('x', '>')), result(49, 'b')), [steps] = f.steps.values();
   assert.deepEqual([...steps], [['read', { startedAt: Date.parse(at(90)), state: 'done', doneAt: Date.parse(at(50)) }], ['lock', { state: 'now', startedAt: Date.parse(at(50)) }]]);
   assert.equal(f.files.size, 0);
+});
+
+test('a progress file it wrote stands before one that a script names, and before one it only read', async () => {
+  const run = (ago, id, command) => [call(ago, id, 'Bash', { command }), result(ago - 1, id, {})], tool = (ago, id, name, input) => [call(ago, id, name, input), result(ago - 1, id, {})];
+  const f = await read(...run(90, 'a', 'cat /work/.progress/read.md'), ...run(80, 'b', "cat > /work/.progress/own.md <<'EOF'\n- [>] Read\nEOF"), ...run(70, 'c', `python -c "s = open('/work/.progress/other.md').read(); open('/work/all.txt', 'w').write(s)"`),
+    ...tool(60, 'd', 'Read', { file_path: '/work/.progress/late.md' }), ...tool(50, 'e', 'Write', { file_path: '/work/progress.md', content: 'x' }), ...run(40, 'f', "sed -i 's/a/b/; s/c/d/' /work/a.ts && cat /work/.progress/seen.md")), names = (least) => plansOf(f, least).map((p) => p.split('/').pop());
+  assert.deepEqual(names(2), ['own.md', 'progress.md', 'seen.md', 'other.md']);
+  assert.deepEqual(names(1).slice(4), ['late.md', 'read.md']);
 });
 
 test('a to-do list that is kept with a tool is a plan too', async () => {
