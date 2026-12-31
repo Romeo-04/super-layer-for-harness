@@ -84,6 +84,13 @@ test('a turn ends when the agent stops or is stopped', async () => {
   assert.deepEqual(f.spans.map(([a, b]) => (b - a) / 1e3), [10, 11, 0]);
 });
 
+test('an answer in two pieces ends the turn with its words, not with the thinking before them', async () => {
+  const thinks = says(90, ''); thinks.message.content = [{ type: 'thinking', thinking: 'x' }];
+  assert.ok(!(await read(user(100, 'One'), thinks)).over);
+  const f = await read(user(100, 'One'), thinks, says(80, 'Done'));
+  assert.deepEqual([f.over, f.spans.map(([a, b]) => (b - a) / 1e3)], ['answered', [20]]);
+});
+
 test('every message starts a stretch of work at once, but a command or a summary does not', async () => {
   const before = [user(100, 'One'), says(80, 'Done')], over = async (...more) => { const f = await read(...before, ...more); return [f.over, ago(f.spans)]; };
   assert.deepEqual(await over(user(50, 'Look at the refunds too', { isMeta: true, origin: { kind: 'coordinator' } })), ['', [[100, 80], [50, 50]]]);

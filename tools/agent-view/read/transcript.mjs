@@ -114,13 +114,14 @@ function request(text) {
 
 function said(f, r, t) {
   busyAt(f, t);
-  const m = r.message ?? {}, u = m.usage, real = m.model && !m.model.startsWith('<');
+  const m = r.message ?? {}, u = m.usage, real = m.model && !m.model.startsWith('<'), blocks = Array.isArray(m.content) ? m.content : [];
   if (real) { f.model = m.model; f.effort = r.effort ?? f.effort; if (u) f.context = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0); }
-  for (const b of Array.isArray(m.content) ? m.content : []) {
+  for (const b of blocks) {
     if (b.type === 'text') { const text = clip(plain(b.text), 600); if (text) f.says = { t, text }; }
     if (b.type === 'tool_use') began(f, b, t);
   }
-  f.over = m.stop_reason === 'end_turn' ? 'answered' : '';
+  // Every piece of the last message says that the turn ends. The thinking comes first, the words up to half a minute later.
+  f.over = m.stop_reason === 'end_turn' && blocks.some((b) => b.type === 'text') ? 'answered' : '';
   if (f.over) f.turn = null;
 }
 
