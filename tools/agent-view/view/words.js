@@ -1,7 +1,10 @@
 // What one agent says about itself. The Plan and the Map share both blocks: the head with its name and goal, and the
 // words that tell what it does now.
 import { CSS, calm, follow } from './motion.js';
-import { STATUS, doing, figure, h, icon, many, modelName, put, say, span, stepsOf } from './parts.js';
+import { STATUS, doing, figure, h, icon, many, modelName, put, runsOf, say, span, stepsOf } from './parts.js';
+
+// A chat can stay open for days, so an agent that works counts from the message that set it to work.
+export const since = (a, now) => a.status === 'working' ? `Working for ${span(now - runsOf(a, now).at(-1)[0])}` : `Started ${span(now - a.started)} ago`;
 
 export function headOf(pick) {
   let agent, had = '';
@@ -13,7 +16,7 @@ export function headOf(pick) {
       agent = next; up.hidden = !agent.parent; put(name, agent.name);
       const aim = agent.plan?.goal ?? (stepsOf(agent).length ? agent.request : '') ?? ''; put(goal, aim); goal.hidden = !aim;
       issue.hidden = !agent.issue; if (agent.issue) put(issue, `Issue ${agent.issue.number}${agent.issue.title ? `: ${agent.issue.title}` : ''}`);
-      const facts = [`${agent.status === 'working' ? 'Working for' : 'Started'} ${span(now - agent.started)}${agent.status === 'working' ? '' : ' ago'}`, agent.kind === 'sub' ? agent.type : agent.project, agent.branch, modelName(agent.model)].filter(Boolean), key = facts.join('|');
+      const facts = [since(agent, now), agent.kind === 'sub' ? agent.type : agent.project, agent.branch, modelName(agent.model)].filter(Boolean), key = facts.join('|');
       if (had !== key) { had = key; about.replaceChildren(...facts.map((f) => h('li', {}, f))); }
     },
   };

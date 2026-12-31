@@ -101,6 +101,13 @@ test('a time that counts on is no part of the words, or they would come in again
   }
 });
 
+test('the head counts the work since your last message, also in a chat that is open for days', async () => {
+  const { since } = await import('../view/words.js'), H = 3600e3, chat = { started: 0, last: 30.2 * H, spans: [[0, H], [30 * H, 30.2 * H]] };
+  assert.equal(since({ ...chat, status: 'working' }, 30.5 * H), 'Working for 30 min');
+  assert.equal(since({ ...chat, status: 'idle' }, 30.5 * H), 'Started 1 day ago');
+  assert.equal(since({ status: 'working', started: 0, last: 0 }, H), 'Working for 1 h');
+});
+
 test('a model has the name that people use', () => {
   const names = { 'claude-opus-5-6': 'Opus 5.6', 'claude-opus-5-6[1m]': 'Opus 5.6', 'claude-haiku-5-5-20260401': 'Haiku 5.5', 'claude-fable-6-20270301': 'Fable 6', 'us.anthropic.claude-sonnet-5-6-v1:0': 'Sonnet 5.6', opus: 'Opus' };
   for (const [id, name] of Object.entries(names)) assert.equal(modelName(id), name);

@@ -312,7 +312,7 @@ beside it: at most three processes for a busy project every six seconds.
   the moment at which the program was opened to the first message.
 - **The first answer is not the whole one.** It holds only the agents that are open now (`part: true`),
   because the others can take seconds. The page shows it only when it shows nobody yet and the agent in
-  its address is in it (`enough()`, `view/parts.js:55`). Without that rule, a closed agent would lose its
+  its address is in it (`enough()`, `view/parts.js:57`). Without that rule, a closed agent would lose its
   place to an open one after a reload.
 - **A finished helper can go on.** Its agent can send it back to work. So `finished` in its `.meta.json`
   counts only while its transcript has not grown since (`helpersOf()`).

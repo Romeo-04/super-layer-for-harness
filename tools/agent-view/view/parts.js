@@ -50,6 +50,8 @@ export const modelName = (m) => (m ?? '').replace(/^.*claude-/, '').replace(/-(\
 
 export const STATUS = { working: 'Working', needs: 'Needs your answer', idle: 'Idle', done: 'Finished', closed: 'Closed' };
 export const isLive = (a) => a.status === 'working' || a.status === 'needs';
+// The stretches in which an agent worked, as [from, to]. The last one goes on while it works.
+export const runsOf = (a, now) => (a.spans?.length ? a.spans : [[a.started, a.last]]).map(([from, to], i, all) => [from, a.status === 'working' && i === all.length - 1 ? now : to]);
 // The first answer of the server holds only the agents that are open, because that is quick. The full one follows. So the
 // first one is enough for a page that shows nobody yet, if the agent that its address names is in it.
 export const enough = (ids, chosen, shows) => !shows && ids.includes(chosen || ids[0]);
