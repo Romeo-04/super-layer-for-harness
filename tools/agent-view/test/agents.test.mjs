@@ -1,5 +1,6 @@
 // Which agents are shown, and how each one is doing.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { watcher } from '../read/agents.mjs';
@@ -41,6 +42,15 @@ test('an agent has the name that a person knows', async (t) => {
 test('the same job, run again and again, shows once', async (t) => {
   const { agents } = await look(t, [1, 2, 3].map((n) => ({ id: `run${n}`, ago: 600 * n, records: [user(600 * n + 60, 'Check the weather'), says(600 * n, 'Fine')] })));
   assert.deepEqual(agents.map((a) => [a.id, a.runs]), [['run1', 3]]);
+});
+
+test('a session that ended is not read again at every look, also when nothing was done in it', async (t) => {
+  const made = madeUpHome([{ id: 'empty', ago: 900 }, { id: 'ended', ago: 900, records: [user(960, 'Fix the booking form'), says(900, 'Done.')] }]); t.after(made.remove);
+  const read = watcher({ from: [made.home], isRunning }), looks = t.mock.method(fs.promises, 'stat');
+  const again = async () => { looks.mock.resetCalls(); await read(); return looks.mock.calls.map((c) => path.basename(c.arguments[0])).filter((n) => n.endsWith('.jsonl')); };
+  assert.deepEqual([...new Set(await again())].sort(), ['empty.jsonl', 'ended.jsonl']);
+  for (let n = 0; n < 40 && (await again()).length; n++) await new Promise((r) => setTimeout(r, 50)); // git answers a moment later
+  assert.deepEqual(await again(), []);
 });
 
 test('a helper stands under the agent that started it', async (t) => {

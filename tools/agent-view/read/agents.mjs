@@ -96,7 +96,7 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
   // ---- One session and its helpers -------------------------------------------------------------------
   async function session({ file, id, dir, mtime }, s) {
     const f = await follow(file), quiet = Date.now() - f.mtime, asks = [...f.open.values()].some((a) => a.kind === 'ask');
-    if (!f.acts.length && !f.request) return { settled: true, agents: [] }; // opened and closed, nothing done
+    if (!f.acts.length && !f.request) return { mtime, at: Date.now(), settled: true, agents: [] }; // opened and closed, nothing done
     // Without an entry in the register, a session counts as working while its file still grows.
     const status = s?.on ? asks ? 'needs' : s.busy && (f.open.size || quiet < 30 * MIN) ? 'working' : 'idle' : !s && !f.over && quiet < 90e3 ? 'working' : 'closed';
     const { settled, ...main } = await agent(f, { id, kind: 'main', status, name: s?.name, spare: s?.spare, cwd: s?.cwd, started: s?.started });
