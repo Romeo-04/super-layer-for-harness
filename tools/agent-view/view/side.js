@@ -12,7 +12,8 @@ export function side(host) {
   const change = part('Last change', 'change'), files = part('Files', 'files'), acts = part('What it did', 'acts'), notes = part('Notes', 'notes');
   const file = change.add(h('p', { class: 'file' }, h('strong'), h('span'))), code = change.add(h('div', { class: 'code' })), rest = change.add(h('p', { class: 'rest' }));
   const fileList = files.add(h('ul')), feed = acts.add(h('ol', { class: 'feed' })), noteList = notes.add(h('ul'));
-  host.replaceChildren(change.el, files.el, acts.el, notes.el);
+  const nothing = h('section', { class: 'nothing' }, h('p', {}, 'No files and no actions so far.'));
+  host.replaceChildren(nothing, change.el, files.el, acts.el, notes.el);
   let agent, drawn = '';
 
   function showChange(a, still) {
@@ -55,6 +56,7 @@ export function side(host) {
 
     const { title, items } = notesOf(a), said = items.slice(0, NOTES); notes.el.hidden = !said.length; put(notes.el.firstChild, title);
     glide(noteList, said, (x) => x, still, () => sync(noteList, said, (x) => x, (x) => h('li', {}, x)));
+    nothing.hidden = [change, files, acts, notes].some((x) => !x.el.hidden);
   }
   return {
     get shows() { return agent?.id; },
