@@ -191,7 +191,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
     const spans = l.agent.spans?.length ? l.agent.spans : [[l.begun, l.agent.last]], wide = swell(spans.map(([a, b], i) => [xOf(a), l.agent.status === 'working' && i === spans.length - 1 ? Infinity : xOf(b)]), line), widths = points.map((p) => Math.min(wide(p.x), 1.5 * far)); // a short line is a narrow one: it grows out of its badge
     const yAt = (x) => (whole.points.findLast((p) => p.x <= x) ?? whole.points[0]).y;
     const paint = ({ ink, stripes }) => {
-      ctx.fillStyle = ink; ctx.globalAlpha = 0.14; for (const t of marks) { const x = Math.round(xOf(t)); if (x >= left && x < right - 8) ctx.fillRect(x, 0, 1, l.size); }
+      ctx.fillStyle = ink; ctx.globalAlpha = 0.1; for (const t of marks) { const x = Math.round(xOf(t)); if (x >= left && x < right - 8) ctx.fillRect(x, 0, 1, l.size); }
       ctx.globalAlpha = 0.6; for (const p of l.points) if (p.act) ctx.fillRect(Math.round(xOf(p.act.t)), ground - line / 2 - p.up, 1, p.up);
       ctx.globalAlpha = 1; for (const p of l.points) if (p.k) hang(ctx, p, xOf, yAt, nib.x, { ground, line, pitch });
       brush(ctx, points, widths, stripes);
