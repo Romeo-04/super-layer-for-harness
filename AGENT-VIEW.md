@@ -58,6 +58,8 @@ checkboxes, its first list shows as notes.
 
 The page shows your real work: requests, file names and lines of code. Only this computer can open it.
 Never copy it into a message, a commit or a screenshot. Use `?demo` for a picture to share.
+Keys of a well-known form show as "(hidden)", and so does the code of a file such as `.env`. Do not rely on it: a
+password of your own looks like any other word.
 
 ## When something looks wrong
 

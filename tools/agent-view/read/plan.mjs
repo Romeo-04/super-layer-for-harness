@@ -71,7 +71,7 @@ export function issueIn(text) {
 
 // text: the progress file. planText: the plan file, for a ledger.
 export function parsePlan(text, planText = '') {
-  const lines = text.split(/\r?\n/), title = /^# (.+)$/m.exec(text)?.[1];
+  const lines = text.split(/\r?\n/), title = plain(/^# (.+)$/m.exec(text)?.[1]) || undefined;
   let steps = [];
   if (/^# SDD ledger/i.test(text)) {
     const said = new Map(lines.map(stepIn).filter(Boolean).map((s) => [s.name, s.state]));

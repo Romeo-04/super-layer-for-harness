@@ -60,6 +60,12 @@ test('a progress file with checkboxes gives the goal, the issue, the steps and t
   assert.deepEqual([p.title, p.goal, p.issue, p.log], ['Seats', 'Nobody loses a seat.', { number: '42', title: 'Two people hold one seat' }, ['2026-03-01: Three places book a seat']]);
 });
 
+test('a key in a progress file is hidden, wherever it stands', () => {
+  const key = `ghp_${'a1B2'.repeat(9)}`;
+  const { steps: [step], ...plan } = parsePlan(`# Move ${key}\nGoal: Replace ${key}\nIssue: #42 Replace ${key}\n\n## Plan\n- [>] Delete ${key}\n\n## Log\n- Found ${key}\n`);
+  assert.deepEqual([plan.title, plan.goal, plan.issue.title, step.text, plan.log[0]], ['Move (hidden)', 'Replace (hidden)', 'Replace (hidden)', 'Delete (hidden)', 'Found (hidden)']);
+});
+
 test('the template of the kit is a plan with every kind of step', () => {
   const p = parsePlan(readFileSync(new URL('../../../templates/progress.md', import.meta.url), 'utf8').split(/^---$/m)[1].replace('{N}', '42'));
   assert.deepEqual([p.steps.map((s) => s.state), p.issue.number, p.log.length, !!p.title, !!p.goal], [['done', 'now', 'blocked', 'todo'], '42', 1, true, true]);

@@ -43,6 +43,9 @@ test('secrets do not reach the page', async () => {
     assert.deepEqual([g.touch.lines, g.touch.hidden], [[], true], name);
     assert.ok(!JSON.stringify([g.touch, g.acts]).includes('hello'));
   }
+  // A person can paste a key too, and an agent can repeat it. Nothing that is kept for the page holds it.
+  const told = await read(user(60, `Use **${key}** for the ferry page`), says(50, `I use \`${key}\` now.`), call(40, 'a', 'Grep', { pattern: key }), call(30, 'b', 'Bash', { command: 'node a.mjs', description: `Try ${key}` }), call(20, 'c', 'TodoWrite', { todos: [{ content: `Replace ${key}`, status: 'in_progress' }] }), call(10, 'd', 'AskUserQuestion', { questions: [{ question: `Is ${key} still right?`, options: [{ label: `Keep ${key}` }] }] }));
+  assert.deepEqual([told.request, told.says.text, told.acts[0].label, told.acts[1].label, told.list.steps[0].text, told.acts[3].ask.questions[0]], ['Use (hidden) for the ferry page', 'I use (hidden) now.', 'Searching for "(hidden)"', 'Try (hidden)', 'Replace (hidden)', { question: 'Is (hidden) still right?', options: ['Keep (hidden)'] }]);
 });
 
 test('files that a shell command changed are files the agent changed', async () => {
