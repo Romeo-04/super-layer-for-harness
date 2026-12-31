@@ -311,6 +311,9 @@ agents, 4,800 records in 47 seconds) brought it to 190 MB, and there it stayed. 
 
 - **The transcript is not a promised format.** A new version of Claude Code can change it. `take()`
   passes over every record that it does not know. Tested with version 2.1.358.
+- **Some words of an agent are filed under thinking.** Claude Code marks a short sentence between two
+  actions with `staysIfReplyIsCut`. `said()` (`read/transcript.mjs:115`) takes it as what the agent says,
+  or the page would show an older sentence. Other thinking never reaches the page.
 - **The first look reads only the last 4 MB.** The whole file follows in the background, one file at a
   time. `f.cut` is true until then, and the counts of a long session can jump once. So can its start: from
   the moment at which the program was opened to the first message.

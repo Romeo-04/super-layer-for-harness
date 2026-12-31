@@ -91,6 +91,14 @@ test('an answer in two pieces ends the turn with its words, not with the thinkin
   assert.deepEqual([f.over, f.spans.map(([a, b]) => (b - a) / 1e3)], ['answered', [20]]);
 });
 
+test('a word between two actions counts, although Claude Code files it under thinking. Other thinking stays out', async () => {
+  const thinks = (s, thinking, more) => { const r = { ...says(s, '', 'tool_use'), ...more }; r.message.content = [{ type: 'thinking', thinking }]; return r; };
+  const before = [user(100, 'One'), says(90, 'I read the seats first.'), user(80, 'Two')], after = call(40, 'a', 'Read', { file_path: '/a' });
+  const f = await read(...before, thinks(60, 'Two people get the same seat. I **lock** it next.', { staysIfReplyIsCut: true }), after);
+  assert.deepEqual([f.says, f.over], [{ t: Date.parse(at(60)), text: 'Two people get the same seat. I lock it next.' }, '']);
+  assert.equal((await read(...before, thinks(60, 'Is the person right?'), after)).says.text, 'I read the seats first.');
+});
+
 test('the time until the person answers a question is a wait, not work', async () => {
   const f = await read(user(100, 'One'), call(90, 'q', 'AskUserQuestion', { questions: [{ question: 'Which port?', options: [] }] }), result(30, 'q'), says(20, 'Done'));
   assert.deepEqual(ago(f.spans), [[100, 90], [30, 20]]);
