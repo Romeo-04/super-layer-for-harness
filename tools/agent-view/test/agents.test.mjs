@@ -1,0 +1,87 @@
+// Which agents are shown, and how each one is doing.
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { test } from 'node:test';
+import { watcher } from '../read/agents.mjs';
+import { call, madeUpHome, result, says, user } from './made-up.mjs';
+
+const RUNS = 100, GONE = 999, isRunning = (pid) => pid === RUNS;
+const look = async (t, sessions, more = []) => {
+  const made = [sessions, ...more].map(madeUpHome); t.after(() => made.forEach((m) => m.remove()));
+  const read = watcher({ from: made.map((m) => m.home), isRunning }), { agents } = await read();
+  return { agents, read, made: made[0], by: (id) => agents.find((a) => a.id === id) };
+};
+const busy = [user(60, 'Fix the seats'), call(50, 'a', 'Bash', { command: 'npm test', description: 'Run the tests' })];
+
+test('each agent has the right status', async (t) => {
+  const { agents, by } = await look(t, [
+    { id: 'works', pid: RUNS, status: 'busy', records: busy },
+    { id: 'waits', pid: RUNS, records: [user(60, 'Read the notes'), says(50, 'Done')] },
+    { id: 'asks', pid: RUNS, status: 'busy', records: [user(60, 'Plan the pier'), call(50, 'q', 'AskUserQuestion', { questions: [{ question: 'North or south?', options: [{ label: 'North' }] }] })] },
+    { id: 'gone', pid: GONE, status: 'busy', records: [user(60, 'Count the boats'), call(50, 'a', 'Bash', { command: 'npm test' })] },
+    { id: 'unlisted', records: [user(60, 'Paint the bow'), call(5, 'a', 'Read', { file_path: '/work/a.ts' })] },
+    { id: 'empty', pid: RUNS, records: [user(60, '<command-name>/usage</command-name><command-args></command-args>')] },
+  ]);
+  assert.deepEqual(Object.fromEntries(agents.map((a) => [a.id, a.status])), { works: 'working', waits: 'idle', asks: 'needs', gone: 'closed', unlisted: 'working' });
+  assert.equal(by('works').now.label, 'Run the tests');
+  assert.deepEqual(by('asks').ask.questions, [{ question: 'North or south?', options: ['North'] }]);
+  assert.deepEqual([by('gone').now, by('gone').acts[0].end], [undefined, by('gone').last]); // it stopped with its agent
+  assert.deepEqual([by('works').project, by('works').branch, by('works').issue], ['ferry', 'fix/42-double-booking', { number: '42' }]);
+});
+
+test('an agent has the name that a person knows', async (t) => {
+  const title = (text) => ({ type: 'ai-title', aiTitle: text }), { by } = await look(t, [
+    { id: 'given', pid: RUNS, name: 'Seats', records: [...busy, title('Fix double booking')] },
+    { id: 'made', pid: RUNS, name: 'ferry-3f', nameSource: 'derived', records: [...busy, title('Fix double booking')] },
+    { id: 'asked', pid: RUNS, name: 'ferry-4a', nameSource: 'derived', records: [user(60, 'Fix the seats on every ferry. Start with the north route, and tell me what you find.'), ...busy.slice(1)] },
+  ]);
+  assert.deepEqual(['given', 'made', 'asked'].map((id) => by(id).name), ['Seats', 'Fix double booking', 'Fix the seats on every ferry']);
+});
+
+test('the same job, run again and again, shows once', async (t) => {
+  const { agents } = await look(t, [1, 2, 3].map((n) => ({ id: `run${n}`, ago: 600 * n, records: [user(600 * n + 60, 'Check the weather'), says(600 * n, 'Fine')] })));
+  assert.deepEqual(agents.map((a) => [a.id, a.runs]), [['run1', 3]]);
+});
+
+test('a helper stands under the agent that started it', async (t) => {
+  const helper = (id, meta, records, ago) => ({ id, ago, meta: { agentType: 'Explore', toolUseId: id, ...meta }, records });
+  const { agents } = await look(t, [{ id: 'main', pid: RUNS, status: 'busy', records: [...busy, call(40, 'one', 'Agent', { description: 'Find the timetable', subagent_type: 'Explore' })], helpers: [
+    helper('one', {}, [user(40, 'Look for it'), call(20, 'r', 'Read', { file_path: '/work/times.csv' })]),
+    helper('two', { description: 'Count the seats', finished: true }, [user(90, 'Count them'), says(70, '120')]),
+    helper('three', { description: 'Old look' }, [user(9e3, 'Look'), call(8e3, 'r', 'Read', { file_path: '/a' })], 8e3),
+  ] }]);
+  assert.deepEqual(agents.map((a) => [a.id, a.parent, a.name, a.status]), [['main', undefined, 'Fix the seats', 'working'], ['agent-one', 'main', 'Find the timetable', 'working'], ['agent-three', 'main', 'Old look', 'closed'], ['agent-two', 'main', 'Count the seats', 'done']]);
+  assert.equal(agents[1].now.target, '/work/times.csv');
+});
+
+test('a session that two accounts know counts once, and the one that runs is right', async (t) => {
+  const { agents } = await look(t, [{ id: 'same', pid: RUNS, status: 'busy', updatedAt: 1, records: busy }], [[{ id: 'same', pid: GONE, status: 'idle', updatedAt: 2 }]]);
+  assert.deepEqual(agents.map((a) => [a.id, a.status]), [['same', 'working']]);
+});
+
+test('the plan it keeps comes before a list, and a list before a plan it only read', async (t) => {
+  const list = call(30, 't', 'TodoWrite', { todos: [{ content: 'From the list', status: 'in_progress' }] }), made = madeUpHome([]); t.after(made.remove);
+  const own = made.write(path.join(made.home, 'work', '.progress', 'own.md'), 'Goal: No seat sold twice\nIssue: #42 Double booking\n\n## Plan\n- [x] Read\n- [>] Lock\n'), other = made.write(path.join(made.home, 'work', '.progress', 'other.md'), '- [>] From another agent\n');
+  const write = call(40, 'w', 'Write', { file_path: own, content: '- [>] Read\n- [ ] Lock\n' }), glance = call(20, 'r', 'Read', { file_path: other });
+  const plans = { a: [write, list, glance], b: [list, glance], c: [glance] };
+  for (const [id, records] of Object.entries(plans)) made.write(path.join(made.home, 'projects', `C--work-${id}`, `${id}.jsonl`), [user(60, `Job ${id}`), ...records].map((r) => `${JSON.stringify(r)}\n`).join(''));
+  const { agents } = await watcher({ from: [made.home], isRunning })(), of = (id) => agents.find((a) => a.id === id);
+  assert.deepEqual([of('a').plan.goal, of('a').issue, of('a').plan.steps.map((s) => [s.state, s.text])], ['No seat sold twice', { number: '42', title: 'Double booking' }, [['done', 'Read'], ['now', 'Lock']]]);
+  assert.deepEqual(['b', 'c'].map((id) => of(id).plan.steps.map((s) => s.text)), [['From the list'], ['From another agent']]);
+});
+
+test('a file write that stays open probably waits for a permission', async (t) => {
+  const { by } = await look(t, [{ id: 'held', pid: RUNS, status: 'busy', records: [user(60, 'One'), call(50, 'a', 'Edit', { file_path: '/a.ts' })] }, { id: 'quick', pid: RUNS, status: 'busy', records: [user(60, 'Two'), call(5, 'a', 'Edit', { file_path: '/a.ts' })] }]);
+  assert.deepEqual([by('held').hold, by('quick').hold], [true, undefined]);
+});
+
+test('changed files stand before files that were only read, and each group starts with the newest', async (t) => {
+  const uses = [['Edit', 'old.ts'], ['Edit', 'new.ts'], ['Read', 'a.png'], ['Read', 'b.png']].map(([tool, name], i) => call(40 - i, name, tool, { file_path: `/work/${name}` }));
+  const { by } = await look(t, [{ id: 'main', pid: RUNS, status: 'busy', records: [user(60, 'One'), ...uses] }]);
+  assert.deepEqual(by('main').files.map((f) => path.posix.basename(f.path)), ['new.ts', 'old.ts', 'b.png', 'a.png']);
+});
+
+test('commands that still run are counted while the agent waits', async (t) => {
+  const { by } = await look(t, [{ id: 'main', pid: RUNS, records: [user(60, 'One'), call(50, 'a', 'Bash', { command: 'npm run dev', description: 'Start the app' }), result(49, 'a', { backgroundTaskId: 'x' }), says(40, 'It runs')] }]);
+  assert.deepEqual([by('main').status, by('main').waits, by('main').now], ['idle', 1, undefined]);
+});

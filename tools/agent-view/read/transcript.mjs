@@ -1,0 +1,213 @@
+// Follows one transcript: reads only what was added since the last look, and keeps what the page shows.
+// Transcripts reach 500 MB. So the first look reads only the end, and the whole file is read after that,
+// in the background, one file at a time.
+import { promises as fs } from 'node:fs';
+import { describe } from './action.mjs';
+import { isOwnPlan, isPlan, nameOf, planInCommand, stepIn } from './plan.mjs';
+import { clip, plain, tidy } from './text.mjs';
+
+const FIRST = 4e6, PIECE = 2e6, KEEP = 1500, CODE_LINES = 40;
+const OTHER = /^\{"type":"(?!(?:assistant|user|attachment|ai-title|custom-title|agent-name|pr-link|permission-mode)")/;
+const WANTED = /"type":"(?:assistant|user|ai-title|custom-title|agent-name|pr-link|permission-mode|instructions|hook_[a-z_]+)"/;
+const SCOPE = { User: 'every project', Project: 'this project', Local: 'this project, only you', AutoMem: 'its memory', Managed: 'your organisation' };
+
+const fresh = (offset) => ({ offset, rest: Buffer.alloc(0), version: 0, open: new Map(), behind: new Map(), acts: [], files: new Map(), skills: new Map(), servers: new Map(), tools: new Map(), hooks: new Map(), rules: new Map(), checks: { ok: 0, failed: 0 }, spans: [], turn: null, steps: new Map() });
+const count = (map, key) => map.set(key, (map.get(key) ?? 0) + 1);
+
+export function follower({ first = FIRST } = {}) {
+  const known = new Map();
+  let queue = Promise.resolve();
+  return async function follow(path) {
+    const { size, mtimeMs } = await fs.stat(path);
+    let f = known.get(path);
+    if (!f || size < f.offset) {
+      known.set(path, f = fresh(Math.max(0, size - first)));
+      if (f.offset) {
+        const quick = f, whole = fresh(0);
+        f.cut = true;
+        f.whole = queue = queue.then(() => readOn(path, whole, size)).then(() => { if (known.get(path) === quick) known.set(path, Object.assign(whole, { version: quick.version + 1 })); }).catch(() => {});
+      }
+    }
+    if (size > f.offset) await readOn(path, f, size);
+    f.mtime = mtimeMs;
+    return f;
+  };
+}
+
+// In pieces, so that a long file does not hold up the rest.
+async function readOn(path, f, size) {
+  const h = await fs.open(path);
+  try {
+    const buf = Buffer.allocUnsafe(Math.min(PIECE, size - f.offset));
+    while (f.offset < size) {
+      const { bytesRead } = await h.read(buf, 0, Math.min(buf.length, size - f.offset), f.offset);
+      if (!bytesRead) break;
+      const all = Buffer.concat([f.rest, buf.subarray(0, bytesRead)]);
+      let at = 0;
+      for (let end; (end = all.indexOf(10, at)) >= 0; at = end + 1) {
+        if (OTHER.test(all.toString('latin1', at, at + 40))) continue;
+        const line = textOf(all.subarray(at, end));
+        if (WANTED.test(line)) { let r; try { r = JSON.parse(line); } catch { continue; } take(f, r); }
+      }
+      f.offset += bytesRead; f.rest = all.subarray(at); // the last line can be half written
+    }
+    f.version++;
+  } finally { await h.close(); }
+}
+// A screenshot is stored as text, twice, up to 3 MB in one line. It is left out before the line is read.
+const PICTURES = ['"data":"', '"base64":"'].map((k) => Buffer.from(k));
+function textOf(line) {
+  let text = '', at = 0;
+  if (line.length > 5e4) for (;;) {
+    const found = PICTURES.map((k) => [line.indexOf(k, at), k.length]).filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0])[0], from = found && found[0] + found[1], end = found ? line.indexOf(34, from) : -1;
+    if (end < 0) break;
+    text += line.toString('utf8', at, end - from > 5000 && line[end - 1] !== 92 ? from : end); at = end;
+  }
+  return text + line.toString('utf8', at);
+}
+
+// ---- One record ----------------------------------------------------------------------------------
+export function take(f, r) {
+  switch (r.type) {
+    case 'ai-title': f.title = r.aiTitle; return;
+    case 'custom-title': f.ownTitle = r.customTitle; return;
+    case 'agent-name': f.ownTitle ??= r.agentName; return;
+    case 'permission-mode': f.mode = r.permissionMode; return;
+    case 'pr-link': if (/^https:\/\//.test(r.prUrl)) f.pr = { number: String(r.prNumber), url: r.prUrl }; return;
+    case 'attachment': return attached(f, r.attachment);
+    case 'user': case 'assistant': break;
+    default: return;
+  }
+  const t = Date.parse(r.timestamp);
+  if (!t) return;
+  f.first ??= t; f.last = t; f.cwd = r.cwd || f.cwd;
+  if (r.gitBranch && r.gitBranch !== 'HEAD') f.branch = r.gitBranch; // "HEAD" is a folder without git, or no branch
+  r.type === 'user' ? heard(f, r, t) : said(f, r, t);
+}
+
+function attached(f, a) {
+  if (a?.type === 'instructions') for (const x of a.files ?? []) f.rules.set(tidy(x.path), SCOPE[x.type] ?? 'this project');
+  else if (a?.hookEvent && a.type !== 'hook_additional_context') { const n = f.hooks.get(a.hookEvent) ?? { runs: 0, failed: 0 }; n.runs++; if (a.exitCode || /error|cancelled/.test(a.type)) n.failed++; f.hooks.set(a.hookEvent, n); }
+}
+
+// A turn runs from a message to the moment the agent stops. The turns become the timeline.
+function busyAt(f, t) { if (!f.turn) f.spans.push(f.turn = [t, t]); f.turn[1] = Math.max(f.turn[1], t); }
+
+function heard(f, r, t) {
+  const content = r.message?.content, blocks = Array.isArray(content) ? content : [{ type: 'text', text: content ?? '' }];
+  for (const b of blocks) if (b.type === 'tool_result') { busyAt(f, t); finished(f, b, r.toolUseResult, t); }
+  const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
+  if (r.origin?.kind === 'task-notification' || text.startsWith('<task-notification')) return ended(f, text, t);
+  if (text.startsWith('[Request interrupted')) { f.turn = null; return; }
+  if (r.isMeta || r.isCompactSummary || r.promptSource === 'system') return;
+  const asked = request(text);
+  if (asked) { f.request = asked; f.turn = null; busyAt(f, t); }
+}
+
+// What the person wrote, without what the tools added around it.
+function request(text) {
+  const command = /<command-name>\s*\/?(.+?)\s*<\/command-name>[\s\S]*?<command-args>([\s\S]*?)<\/command-args>/.exec(text);
+  if (command) return command[2].trim().split(/\s+/).length > 2 ? clip(`/${command[1]} ${command[2]}`, 600) : '';
+  const own = text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').replace(/\[Image[^\]]*\]/g, '').replace(/<\/?pasted_content[^>]*>/g, ' ').trim();
+  return /^(<|This session is being continued|Caveat:)/.test(own) ? '' : clip(plain(own) || own, 600);
+}
+
+function said(f, r, t) {
+  busyAt(f, t);
+  const m = r.message ?? {}, u = m.usage, real = m.model && !m.model.startsWith('<');
+  if (real) { f.model = m.model; f.effort = r.effort ?? f.effort; if (u) f.context = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0); }
+  for (const b of Array.isArray(m.content) ? m.content : []) {
+    if (b.type === 'text') { const text = clip(plain(b.text), 600); if (text) f.says = { t, text }; }
+    if (b.type === 'tool_use') began(f, b, t);
+  }
+  f.over = m.stop_reason === 'end_turn';
+  if (f.over) f.turn = null;
+}
+
+function began(f, { id, name, input }, t) {
+  const act = { id, t, ...describe(name, input) };
+  f.acts.push(act); f.open.set(id, act);
+  if (f.acts.length > KEEP) f.acts.shift();
+  act.server ? count(f.servers, act.server) : count(f.tools, name);
+  if (act.skill) count(f.skills, act.skill);
+  if (act.target) touched(f, act.target, act.kind === 'change' ? 'edits' : 'reads', t);
+  if (act.kind === 'ask') act.ask = { t, questions: (input.questions ?? [{ question: 'Do you agree with this plan?' }]).map((q) => ({ question: clip(plain(q.question), 400), options: (q.options ?? []).map((o) => clip(plain(o.label), 120)) })) };
+  const path = input?.file_path, shell = input?.command && planInCommand(input.command, f.cwd);
+  if (isPlan(path)) name === 'Read' ? f.readPlan = path : (wrote(f, path), stamp(f, path, input.content ?? input.new_string, t));
+  if (shell) shell.written ? (wrote(f, shell.path), stamp(f, shell.path, input.command, t)) : f.readPlan ??= shell.path;
+  if (/(^|__)(TodoWrite|update_plan)$/.test(name)) listed(f, input, t);
+}
+function touched(f, path, what, t) { const x = f.files.get(path) ?? { path, reads: 0, edits: 0 }; x[what]++; x.last = t; f.files.set(path, x); return x; }
+
+// Its own plan in .progress/ wins over a shared progress file of the project.
+const wrote = (f, path) => { if (isOwnPlan(path) || !isOwnPlan(f.progress)) f.progress = path; };
+// When a step was started or finished: the moment the agent wrote it down.
+function stamp(f, path, text, t) {
+  const steps = f.steps.get(tidy(path)) ?? new Map(); f.steps.set(tidy(path), steps);
+  for (const line of String(text ?? '').split('\n')) {
+    const s = stepIn(line), had = s && steps.get(s.name);
+    if (!s || had?.state === s.state) continue;
+    steps.set(s.name, s.state === 'done' ? { ...had, state: 'done', doneAt: t } : s.state === 'todo' ? { state: 'todo' } : { state: s.state, startedAt: had?.startedAt ?? t });
+  }
+}
+
+// A to-do list that the agent keeps with a tool: the whole list, or only what moved.
+const SAID = { completed: 'done', in_progress: 'now' };
+function listed(f, input, t) {
+  const items = input?.todos ?? input?.items, was = f.list?.steps ?? [], live = was.findIndex((s) => s.state === 'now');
+  const states = Array.isArray(items) ? items.map((x) => SAID[x.status] ?? 'todo')
+    : was.map((s, i) => input?.done?.includes(i + 1) || (input?.advance && i === live) ? 'done' : input?.start === i + 1 || (input?.advance && i === live + 1) ? 'now' : s.state);
+  const texts = Array.isArray(items) ? items.map((x) => clip(plain(x.content), 240)) : was.map((s) => s.text);
+  f.list = { steps: states.map((state, i) => {
+    const had = was.find((s) => s.text === texts[i]);
+    return { name: nameOf(texts[i]), text: texts[i], state, startedAt: state === 'todo' ? undefined : had?.startedAt ?? (state === 'now' ? t : undefined), doneAt: state === 'done' ? had?.doneAt ?? t : undefined };
+  }) };
+}
+
+function finished(f, b, result, t) {
+  const act = f.open.get(b.tool_use_id);
+  f.open.delete(b.tool_use_id);
+  if (!act) return;
+  if (result?.backgroundTaskId || result?.isAsync) { act.behind = true; f.behind.set(act.id, act); return; } // it goes on in the background
+  close(f, act, t, !b.is_error);
+  if (b.is_error) { if (act.kind === 'change' && act.target) f.files.get(act.target).edits--; return; }
+  changed(f, result, act, t);
+}
+function close(f, act, t, ok) { act.end = t; act.ok = ok; if (act.kind === 'check' && ok != null) f.checks[ok ? 'ok' : 'failed']++; }
+// A background command or helper came back.
+function ended(f, text, t) {
+  const act = f.behind.get(/<tool-use-id>([^<]+)</.exec(text)?.[1]), status = /<status>([^<]+)</.exec(text)?.[1];
+  if (act) { f.behind.delete(act.id); close(f, act, t, status === 'completed' ? true : status === 'failed' ? false : undefined); }
+}
+
+// ---- The code that changed -------------------------------------------------------------------------
+const SECRET_FILE = /(^|\/)(\.env[^/]*|[^/]*(credentials?|secrets?)[^/]*|[^/]+\.(pem|key|pfx|p12)|id_(rsa|ed25519)[^/]*)$/i;
+const SECRET = /\b(sk-[\w-]{16,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abp]-[\w-]{10,}|eyJ[\w-]{20,}\.[\w-]+\.[\w-]+|npg_\w{8,})/g;
+const safe = (line) => line.slice(0, 200).replace(SECRET, '(hidden)');
+
+function changed(f, r, act, t) {
+  if (!r || typeof r !== 'object') return;
+  if (act.kind === 'change' && act.target) {
+    const isNew = r.type === 'create' || (!r.structuredPatch?.length && r.content != null && !r.originalFile);
+    if (isNew) f.files.get(act.target).isNew = true;
+    show(f, act.target, isNew ? [String(r.content ?? '').replace(/\n$/, '').split('\n').map((l) => `+${l}`)] : (r.structuredPatch ?? []).map((k) => k.lines), t);
+  }
+  // Files that a shell command changed.
+  const d = r.bashEditDiff;
+  if (!d) return;
+  for (const x of d.files ?? []) {
+    if (isPlan(x.filePath)) { wrote(f, x.filePath); stamp(f, x.filePath, x.hunks.flatMap((k) => k.lines).filter((l) => l[0] === '+').map((l) => l.slice(1)).join('\n'), t); if (isOwnPlan(x.filePath)) continue; }
+    const path = tidy(x.filePath); touched(f, path, 'edits', t); show(f, path, x.hunks.map((k) => k.lines), t);
+  }
+  const shown = new Set((d.files ?? []).map((x) => tidy(x.filePath)));
+  for (const p of d.changedFiles ?? []) if (/^([a-z]:)?[\\/]/i.test(p) && !shown.has(tidy(p)) && !isOwnPlan(p)) touched(f, tidy(p), 'edits', t);
+  for (const p of d.createdFiles ?? []) { const x = f.files.get(tidy(p)); if (x) x.isNew = true; }
+}
+// lines: "-old" and "+new" in the order of the file, with "" between two places in it.
+function show(f, path, hunks, t) {
+  const lines = [];
+  for (const hunk of hunks) { let gap = lines.length > 0; for (const l of hunk) { if (l[0] !== '-' && l[0] !== '+') { gap = lines.length > 0; continue; } if (gap) lines.push(''); gap = false; lines.push(l[0] + safe(l.slice(1))); } }
+  if (!lines.length) return;
+  const own = SECRET_FILE.test(path);
+  f.touch = { t, path, lines: own ? [] : lines.slice(0, CODE_LINES), more: own ? 0 : Math.max(0, lines.filter(Boolean).length - lines.slice(0, CODE_LINES).filter(Boolean).length), ...(own && { hidden: true }) };
+}
