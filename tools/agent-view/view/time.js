@@ -42,8 +42,8 @@ export function timeline({ pick, begin = 'first', quick = false }) {
   const rows = h('tbody'), list = h('div', { class: 'events', hidden: true }, h('table', {}, h('caption', { class: 'unseen' }, 'What happened, newest first'), h('thead', {}, h('tr', {}, ['Time', 'Agent', 'What happened', 'Took'].map((c) => h('th', { scope: 'col' }, c)))), rows));
   const tip = h('div', { class: 'tip', 'aria-hidden': 'true' }), news = h('p', { class: 'unseen', role: 'status' });
   const root = h('section', { class: 'stage lanes', 'aria-label': 'Timeline' }, ruler, sheet, list, tip, news);
-  const lanes = new Map(), pen = document.createElement('canvas').getContext('2d');
-  let W = 0, H = 0, font, left = 24, right = 0, agent, all = [], now = 0, range = 0, further, order = [], marks = [], listed = false, picked, touched = false, timer, soon;
+  const lanes = new Map(), ends = new WeakMap(), pen = document.createElement('canvas').getContext('2d'); // ends: the time at which each label ends
+  let W = 0, H = 0, font, left = 24, right = 0, agent, all = [], now = 0, range = 0, further, order = [], marks = [], listed = false, picked, touched = false, moved = 0, timer, soon;
   const time = clock(draw), v = time.values, at = (l, n) => v[`${l.id} ${n}`];
   const show = (r, event) => { wanted = range = r; settle(event.detail ? 'move' : 'still'); };
 
@@ -52,6 +52,13 @@ export function timeline({ pick, begin = 'first', quick = false }) {
     l.el = h('section', { class: 'lane', onclick: (e) => pick(e.target.closest('[data-agent]')?.dataset.agent ?? id, e) }, l.canvas, l.hair, l.tags, l.posts, l.mark.el, h('div', { class: 'say' }, l.call, l.words));
     lanes.set(id, l); return l;
   }
+  // Labels that change their place fade out where they were, from the strength they have now.
+  function fade(l, labels) {
+    const ghost = l.tags.cloneNode(), gone = () => ghost.remove(), strong = (e) => getComputedStyle(e).opacity;
+    ghost.append(...labels.map((e) => { const copy = e.cloneNode(true); copy.style.opacity = strong(e) * strong(e.firstChild); return copy; })); l.tags.before(ghost);
+    ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: CSS.out }).finished.then(gone, gone);
+  }
+  const enter = (e, delay) => e.firstChild.animate([{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay, easing: CSS.out, fill: 'backwards' });
   function drop(l) { l.el.remove(); lanes.delete(l.id); order = order.filter((o) => o !== l); for (const n of NAMES) delete v[`${l.id} ${n}`]; }
 
   // What stands on a line: every step in the open lane, only the top of each climb in a low one, some actions when there is no plan.
@@ -77,6 +84,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
     range = wanted ? range || wanted : Math.max(range, firstRange(all, now)); picked = agent.id; // a range nobody chose can grow with the work
     if (other) hush(), range = Math.max(range, rangeFor(agent, all, now));
     if (!moving) root.classList.add('still');
+    moved = moving ? performance.now() : 0; // when the last move began
     const narrow = W < 560, mine = rootOf(agent, all), found = lanesOf(all, now, range, agent), view = H ? H - ruler.offsetHeight : 0;
     further = found.wider; left = narrow ? 16 : 24; right = W - (narrow ? 40 : 56);
     const aim = (t) => right - (now - t) / range * (right - left);
@@ -136,7 +144,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
         else if (moving && !r.runs && l.ran?.has(r.id)) { const up = done * row + line / 2 + pitch * 0.6, run = r.x1 - r.x0; sets[grow] = (up + run) / (2 * up + run); goes.push([grow, 1, 420, { ease: HAND }]); } // it comes back to the line
       }
       l.ran = new Set(l.kids.filter((r) => r.runs).map((r) => r.id));
-      if (!l.open && moving && l.tags.firstChild) { const ghost = l.tags.cloneNode(true); l.tags.before(ghost); const gone = () => ghost.remove(); ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: CSS.out }).finished.then(gone, gone); }
+      if (!l.open && moving && l.tags.firstChild) fade(l, [...l.tags.children]);
       l.points = pointsOf(l, aim);
       sync(l.posts, l.points, (p) => p.key, () => h('button', { type: 'button', class: 'post', tabindex: -1 }, h('b')), (e, p) => {
         p.post = e; e.dataset.state = p.state; if (p.id) e.dataset.agent = p.id; e.setAttribute('aria-label', p.lines.join('. ')); if (p.look) dress(e, { '--ink': p.look.ink, '--on': p.look.wall });
@@ -145,7 +153,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
       let n = 0;
       sync(l.tags, l.points.filter((p) => p.tag), (p) => p.key, () => h('span', { class: 'tag' }, h('span')), (e, p, isNew) => {
         p.label = e; e.dataset.state = p.state; put(e.firstChild, p.tag);
-        if (isNew && moving) e.firstChild.animate([{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 320 + 40 * n++, easing: CSS.out, fill: 'backwards' });
+        if (isNew && moving) enter(e, 320 + 40 * n++);
       });
     }
     marks = clockMarks(now, range, right - left, narrow ? 64 : 80); sync(hours, [...marks, 'now'], String, () => h('li', {}, h('span')), (e, t) => put(e.firstChild, t === 'now' ? 'Now' : timeOf(t)));
@@ -170,9 +178,9 @@ export function timeline({ pick, begin = 'first', quick = false }) {
   // ---- Drawing ---------------------------------------------------------------------------------------
   function draw() {
     if (!W || !order.length) return;
-    const span = Math.exp(v.range), xOf = (t) => right - (now - t) / span * (right - left);
+    const span = Math.exp(v.range), xOf = (t) => right - (now - t) / span * (right - left), tOf = (x) => now - (right - x) / (right - left) * span;
     for (const e of hours.children) { const t = e.dataset.key, x = t === 'now' ? right : xOf(+t); e.style.transform = `translateX(${Math.round(x)}px)`; e.toggleAttribute('data-off', t !== 'now' && (x > right - 48 || x < left + 14)); }
-    for (const l of order) if (l.goal && l.ctx) trail(l, xOf);
+    for (const l of order) if (l.goal && l.ctx) trail(l, xOf, tOf);
     rest.style.transform = `translateY(${v.rest}px)`;
   }
   // A helper leaves its agent's line, runs on its own track and comes back when it is done. A short one only hangs down.
@@ -184,7 +192,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
     Object.assign(p, { x: live ? x1 : short ? x0 : x1 - r, y, x0, x1, grown });
   }
   // One lane at this moment: its line, its helpers, its marks and its labels.
-  function trail(l, xOf) {
+  function trail(l, xOf, tOf) {
     const [top, ground, row, line, pitch, grown, mix, tint] = NAMES.map((n) => at(l, n)), { ctx, look, under } = l, yOf = (level) => ground - level * row;
     l.el.style.transform = `translateY(${top}px)`;
     const { low, rises } = blend(l.had, l.goal, mix), end = l.over ? xOf(l.agent.last) : right, on = [];
@@ -223,9 +231,12 @@ export function timeline({ pick, begin = 'first', quick = false }) {
       if (!p.k && !p.act && Math.hypot(x - nib.x, y - nib.y) < near) off = true; // the badge stands there
       Object.assign(p, { x, y, off }); p.post.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`; p.post.toggleAttribute('data-off', off);
       if (!p.label) continue;
-      const room = p.seat === 'after' ? W - 8 - stop : stop - left, size = Math.floor(room / 8) * 8;
-      p.label.style.transform = `translate(${Math.round(stop)}px, ${Math.round(high ?? y)}px) translate(${p.seat === 'after' ? 0 : -100}%, -50%)`; p.label.toggleAttribute('data-off', mute || room < 90);
-      if (p.label.dataset.size !== `${size}`) { p.label.dataset.size = size; p.label.style.maxWidth = `${Math.max(0, size)}px`; }
+      const e = p.label, room = p.seat === 'after' ? W - 8 - stop : stop - left, size = Math.floor(room / 8) * 8; if (room < 90) mute = true;
+      // A label that loses its place on the time axis fades out there, and comes in where it belongs now.
+      if (moved && Math.abs(stop - xOf(ends.get(e))) > 40) { fade(l, [e]); enter(e, Math.max(80, moved + 320 - performance.now())); }
+      ends.set(e, mute ? NaN : tOf(stop));
+      e.style.transform = `translate(${Math.round(stop)}px, ${Math.round(high ?? y)}px) translate(${p.seat === 'after' ? 0 : -100}%, -50%)`; e.toggleAttribute('data-off', mute);
+      if (e.dataset.size !== `${size}`) { e.dataset.size = size; e.style.maxWidth = `${Math.max(0, size)}px`; }
     }
   }
 
