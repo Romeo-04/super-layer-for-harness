@@ -87,11 +87,13 @@ function wipe(old, next, was, from, away) {
 }
 
 // from: the shape that a new view opens from, or 'top'. how: 'still' puts everything in its place at once, and so does the first picture.
+// A control that leaves the page takes the focus with it. Then the agent you look at gets it.
 function draw(from, how) {
-  const page = document.body, still = how === 'still' || !shown;
+  const page = document.body, held = document.activeElement, still = how === 'still' || !shown;
   page.classList.toggle('still', still);
   change(from, how);
   if (still) { void page.offsetHeight; page.classList.remove('still'); }
+  if (held?.isConnected === false) $('#list [aria-current]')?.focus({ preventScroll: true });
 }
 function change(from, how) {
   const now = nowIs(), a = state.agents.find((x) => x.id === chosen) ?? order().find((r) => r.a)?.a;

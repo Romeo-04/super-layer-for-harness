@@ -38,7 +38,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
   const keys = h('ul', { class: 'keys' }, [['works', 'Working'], ['waits', 'Waiting'], ['did', 'Step done']].map(([sign, name]) => h('li', { 'data-sign': sign }, h('i'), name)));
   const flat = h('button', { type: 'button', class: 'flat', onclick: () => { listed = !listed; hush(); settle('still'); } }, 'As a list');
   const hours = h('ol', { class: 'hours', 'aria-hidden': 'true' }), ruler = h('div', { class: 'ruler' }, choose, keys, flat, hours);
-  const rest = h('div', { class: 'others' }, h('p'), h('button', { type: 'button', onclick: (e) => show(further, e) })), sheet = h('div', { class: 'sheet' }, rest);
+  const rest = h('div', { class: 'others' }, h('p'), h('button', { type: 'button', onclick: (e) => { show(further, e); if (!further) choose.querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); } })), sheet = h('div', { class: 'sheet' }, rest);
   const rows = h('tbody'), list = h('div', { class: 'events', hidden: true }, h('table', {}, h('caption', { class: 'unseen' }, 'What happened, newest first'), h('thead', {}, h('tr', {}, ['Time', 'Agent', 'What happened', 'Took'].map((c) => h('th', { scope: 'col' }, c)))), rows));
   const tip = h('div', { class: 'tip', 'aria-hidden': 'true' }), news = h('p', { class: 'unseen', role: 'status' });
   const root = h('section', { class: 'stage lanes', 'aria-label': 'Timeline' }, ruler, sheet, list, tip, news);
@@ -145,11 +145,12 @@ export function timeline({ pick, begin = 'first', quick = false }) {
       }
       l.ran = new Set(l.kids.filter((r) => r.runs).map((r) => r.id));
       if (!l.open && moving && l.tags.firstChild) fade(l, [...l.tags.children]);
-      l.points = pointsOf(l, aim);
+      l.points = pointsOf(l, aim); const held = l.posts.contains(document.activeElement);
       sync(l.posts, l.points, (p) => p.key, () => h('button', { type: 'button', class: 'post', tabindex: -1 }, h('b')), (e, p) => {
         p.post = e; e.dataset.state = p.state; if (p.id) e.dataset.agent = p.id; e.setAttribute('aria-label', p.lines.join('. ')); if (p.look) dress(e, { '--ink': p.look.ink, '--on': p.look.wall });
         if (!p.icon) put(e.firstChild, p.text); else if (e.dataset.icon !== p.icon) { e.dataset.icon = p.icon; e.firstChild.replaceChildren(icon(p.icon, 16)); }
       });
+      if (held && !l.posts.contains(document.activeElement)) l.call.focus({ preventScroll: true }); // that mark is gone
       let n = 0;
       sync(l.tags, l.points.filter((p) => p.tag), (p) => p.key, () => h('span', { class: 'tag' }, h('span')), (e, p, isNew) => {
         p.label = e; e.dataset.state = p.state; put(e.firstChild, p.tag);

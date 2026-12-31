@@ -164,7 +164,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
   // more: the steps to come were just folded out, so the stage shows them
   function settle(how, more) {
     if (!agent || !W) return;
-    const was = model, narrow = W < 560, paint = paintOf(agent), night = dark.matches;
+    const was = model, narrow = W < 560, paint = paintOf(agent), night = dark.matches, held = root.contains(document.activeElement) && document.activeElement;
     model = read();
     const m = model, look = lookAt(m), n = m.steps.length, t = words(m), stay = how === 'still' || calm();
     const left = narrow ? 68 : W >= 1000 ? 136 : 104;
@@ -242,6 +242,8 @@ export function stage({ pick, begin = 'first', quick = false }) {
     if (seen !== agent.now?.id && was && !fresh && agent.now && m.open === m.live) o.brush.pulse();
     seen = agent.now?.id;
     if (stay || how === 'first') { void root.offsetHeight; root.classList.remove('still'); }
+    // The row that had the focus is folded away, or its step stands open now: then the open step gets it.
+    if (held && held !== w.title && (!held.isConnected || held.closest('[inert], .open'))) w.title.focus({ preventScroll: !stay });
     put(news, agent.status === 'needs' ? `${agent.name}: ${STATUS.needs}` : typeof m.live === 'number' ? `${headline(agent)}: ${m.steps[m.live].text}` : headline(agent));
   }
   // A stage that is too tall for the window can be scrolled. When a change scrolls it, every band starts from where it
@@ -352,7 +354,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     b.row.querySelector('.mark').animate([{ opacity: 0, transform: `${at} scale(.6)` }, { opacity: 1, transform: `${at} scale(1.18)`, offset: 0.55 }, { opacity: 1, transform: at }], { duration: 320, delay: 540, easing: CSS.out, fill: 'backwards' });
   }
 
-  const visit = (i, key) => { looking = i; settle(key ? 'still' : 'move'); root.focus?.({ preventScroll: true }); };
+  const visit = (i, key) => { looking = i; settle(key ? 'still' : 'move'); };
   const again = () => settle('still');
   dark.addEventListener('change', again);
   const fitIn = () => { const w = root.clientWidth, tall = innerWidth < 860 ? 0 : root.clientHeight, first = !W; if (w === W && tall === H) return; W = w; H = tall; settle(first ? begin : 'still'); };

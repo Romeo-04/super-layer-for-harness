@@ -30,7 +30,7 @@ export function telling(agent, busy, now) {
 }
 
 export function wordBlock() {
-  const title = h('h2', { class: 'title' }), now = h('p', { class: 'now' }), items = h('ul', { class: 'items' }), says = h('p', { class: 'says' }), of = h('span', { class: 'of' }), el = h('div', { class: 'words' }, title, now, items, says, of);
+  const title = h('h2', { class: 'title', tabindex: -1 }), now = h('p', { class: 'now' }), items = h('ul', { class: 'items' }), says = h('p', { class: 'says' }), of = h('span', { class: 'of' }), el = h('div', { class: 'words' }, title, now, items, says, of);
   let what = null, sign, time, listed, said = null, sized;
   function write(t, small) {
     put(title, t.title); put(of, t.of ?? '');
