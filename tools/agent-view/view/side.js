@@ -1,7 +1,7 @@
 // The panel beside the plan: the code it changed last, the files, what it did (as stops on its own line) and its notes.
-import { paintOf } from './paint.js';
+import { lineOf, paintOf } from './paint.js';
 import { CSS, calm, glide } from './motion.js';
-import { base, h, icon, many, put, short, span, sync } from './parts.js';
+import { base, dress, h, icon, many, put, short, span, sync } from './parts.js';
 
 const FILES = 7, STOPS = 12, NOTES = 6, LINES = 9;
 const part = (name, kind) => { const el = h('section', { class: kind }, h('h2', {}, name)); return { el, add: (e) => (el.append(e), e) }; };
@@ -34,8 +34,7 @@ export function side(host) {
   }
 
   function draw(a, now, still) {
-    const p = paintOf(a), line = p.ask.stripes;
-    for (const [k, v] of Object.entries({ '--deep': p.deep, '--hot': p.hot, '--on-hot': p.ink, '--a0': line[0], '--a1': line[1], '--a2': line[2], '--b0': p.stripes[0], '--b1': p.stripes[1], '--b2': p.stripes[2] })) host.style.setProperty(k, v);
+    const p = paintOf(a); dress(host, { '--deep': p.deep, '--hot': p.hot, '--on-hot': p.ink, ...lineOf(p) });
     showChange(a, still);
 
     const list = a.files.slice(0, FILES), inUse = a.status === 'working' ? a.now?.target : null; files.el.hidden = !list.length;

@@ -1,8 +1,8 @@
 // The page: it takes the state of all agents, keeps the choice in the address, and feeds the list, the view and the panel.
 import { tile } from './board.js';
-import { paintOf } from './paint.js';
+import { lineOf, paintOf } from './paint.js';
 import { CSS, calm, glide } from './motion.js';
-import { STATUS, h, icon, isLive, many, put, say, span, sync } from './parts.js';
+import { STATUS, dress, h, icon, isLive, many, put, say, span, sync } from './parts.js';
 import { map } from './map.js';
 import { stage } from './plan.js';
 import { side } from './side.js';
@@ -68,7 +68,8 @@ function turn(next, event) {
   const names = Object.keys(VIEWS), right = names.indexOf(next) > names.indexOf(view);
   view = next; writeAddress(); draw(event.detail ? right ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' : null);
 }
-const panel = side($('#side'));
+const panel = side($('#side')), tabs = Object.entries(VIEWS).map(([v, { name }]) => h('button', { type: 'button', onclick: (e) => turn(v, e) }, name));
+$('.tabs').append(...tabs);
 
 // One view makes room for the next one, which opens over it. Only a wide view that leaves is pulled away itself: the plan
 // and the panel already stand under it, so one edge uncovers both. The old view keeps its size and its place on the screen.
@@ -90,7 +91,7 @@ function draw(from, how) {
   if (a && a.id !== chosen) { chosen = a.id; writeAddress(); }
   const { make, all, wide = false } = VIEWS[view], key = all ? view : `${view} ${a?.id}`, old = shown?.key !== key && shown?.s, was = old && pin(old.el, old.el.getBoundingClientRect()), page = document.body, wasWide = page.hasAttribute('data-wide');
   page.dataset.view = view; page.toggleAttribute('data-wide', wide); $('#side').inert = wide;
-  drawTally(); drawViews(); drawList(now);
+  drawTally(); drawViews(a, !from); drawList(now);
   if (!a) return empty();
   const other = panel.shows !== a.id;
   if (shown?.key !== key) {
@@ -117,9 +118,13 @@ function drawTally() {
   put($('#tally'), lost ? 'Not connected' : [working ? `${working} working` : '', needs ? `${needs} ${needs === 1 ? 'needs' : 'need'} you` : ''].filter(Boolean).join(', ') || 'Nothing is running');
   document.title = needs ? `(${needs}) Agent view` : 'Agent view';
 }
-function drawViews() {
-  const names = Object.entries(VIEWS); $('.views').hidden = names.length < 2;
-  sync($('.views'), names, ([v]) => v, ([v, { name }]) => h('button', { type: 'button', onclick: (e) => turn(v, e) }, name), (e, [v]) => e.setAttribute('aria-pressed', v === view));
+// The stripes of the chosen agent stand under the chosen view, and slide to another one.
+function drawViews(a, still) {
+  const on = tabs[Object.keys(VIEWS).indexOf(view)], line = $('.under');
+  tabs.forEach((e) => e.setAttribute('aria-pressed', e === on));
+  dress(line, { ...lineOf(paintOf(a)), transform: `translateX(${on.offsetLeft}px) scaleX(${on.offsetWidth / 100})` });
+  if (still && line.dataset.at !== view) { line.style.transition = 'none'; void line.offsetWidth; line.style.transition = ''; }
+  line.dataset.at = view;
 }
 
 // ---- Where the state comes from ------------------------------------------------------------------

@@ -41,6 +41,8 @@ export function todoWall(paint, i, count, dark) {
 }
 export const todoInk = (paint, dark) => dark ? mix(paint.hot, '#FFFFFF', 0.8) : paint.deep;
 export const softOn = (wall, ink) => mix(wall, ink, 0.86);
+// The line where it stands on the page itself: --a for a light page, --b for a dark one.
+export const lineOf = ({ stripes, ask }) => Object.fromEntries([...ask.stripes.map((c, i) => [`--a${i}`, c]), ...stripes.map((c, i) => [`--b${i}`, c])]);
 
 // Every agent gets its own paint when it first appears, in the order above, and keeps it. A paint is used again only
 // when none is free. The reader hands them out, so every page shows the same colours.
