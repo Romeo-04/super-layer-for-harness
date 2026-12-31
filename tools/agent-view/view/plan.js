@@ -170,7 +170,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     const turned = o.wall && o.wall !== look.wall; // the same step, on another wall: it asks something, or goes on
     if (turned) w.forget();
     o.wall = look.wall;
-    w.fill(t, narrow || (beside && H < 700), stay);
+    w.fill(t, o.small = narrow || (beside && H < 700), stay);
     // "Step 4 of 7" stands on the ground, left of the figure. Without room there, it follows the words.
     w.of.hidden = !t.of; w.of.className = 'of ground'; w.of.style.maxWidth = '';
     if (!beside && t.of) {
@@ -329,7 +329,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
   return {
     el: root,
     update(next, agents, at, how = 'move') { agent = next; helpers = agents.filter((k) => k.parent === next.id && isLive(k)); now = at; W ? settle(how) : fitIn(); },
-    tick(at) { now = at; const b = model && bands.get(model.open === 'solo' || model.open === 'end' ? model.open : `s${model.open}`); if (b?.open) { fillHead(bands.get('head')); b.open.words.fill(words(model), W < 560); } },
+    tick(at) { now = at; const b = model && bands.get(model.open === 'solo' || model.open === 'end' ? model.open : `s${model.open}`); if (b?.open) { fillHead(bands.get('head')); b.open.words.fill(words(model), b.open.small); } },
     close() { size.disconnect(); dark.removeEventListener('change', again); root.remove(); },
   };
 }
