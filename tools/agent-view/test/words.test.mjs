@@ -56,7 +56,7 @@ test('its own progress file is its plan, not a file it works on', () => {
 test('a progress file with checkboxes gives the goal, the issue, the steps and the log', () => {
   const p = parsePlan('# Seats\n\nGoal: Nobody **loses** a seat.\nIssue: #42 Two people hold one seat\nNow: Locking\n\n## Plan\n- [x] Read `lock.ts`\n  - [x] and its test\n- [>] Lock the seat\n- [!] Ask for a review\n- [ ] Ship it\n\n## Checks\n- [ ] not a step\n\n## Log\n- 2026-03-01: Three places book a seat\n');
   assert.deepEqual(p.steps.map((s) => [s.state, s.text]), [['done', 'Read lock.ts'], ['now', 'Lock the seat'], ['blocked', 'Ask for a review'], ['todo', 'Ship it']]);
-  assert.deepEqual([p.title, p.goal, p.issue, p.now, p.log], ['Seats', 'Nobody loses a seat.', { number: '42', title: 'Two people hold one seat' }, 'Locking', ['2026-03-01: Three places book a seat']]);
+  assert.deepEqual([p.title, p.goal, p.issue, p.log], ['Seats', 'Nobody loses a seat.', { number: '42', title: 'Two people hold one seat' }, ['2026-03-01: Three places book a seat']]);
 });
 
 test('without a mark, the current step is the first one that is not done', () => {

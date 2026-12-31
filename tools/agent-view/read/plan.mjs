@@ -83,7 +83,7 @@ export function parsePlan(text, planText = '') {
   const log = items(part(text, 'Log', 'Notes', 'Decisions'));
   // A handover file has no steps: show the first list in it instead.
   const notes = steps.length ? [] : text.split(/^## /m).slice(1).map((x) => ({ title: plain(x.split('\n')[0]), items: items(x) })).filter((x) => x.items.length).slice(0, 1);
-  return { title, goal: field(text, 'Goal'), issue: issueIn(field(text, 'Issue')), now: field(text, 'Now'), steps: walk(steps), log, notes };
+  return { title, goal: field(text, 'Goal'), issue: issueIn(field(text, 'Issue')), steps: walk(steps), log, notes };
 }
 // A plan with finished steps and none marked as current is on its first unfinished step.
 function walk(steps) {

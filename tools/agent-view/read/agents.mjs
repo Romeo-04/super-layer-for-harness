@@ -84,7 +84,7 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
   // When a step began and ended: what the agent wrote, else what was seen here, else the end of the step before.
   function timed(plan, f) {
     if (!plan) return;
-    const { seen, now, file, given, ...rest } = plan, wrote = f.steps.get(tidy(file ?? '')) ?? f.steps.get(given); let before;
+    const { seen, file, given, ...rest } = plan, wrote = f.steps.get(tidy(file ?? '')) ?? f.steps.get(given); let before;
     return { ...rest, file: file && tidy(file), log: plan.log.slice(-20).map((l) => clip(l, 400)), steps: plan.steps.map(({ name, ...s }) => {
       const said = wrote?.get(name) ?? [...wrote ?? []].find(([k, w]) => name.startsWith(k) && w.state === s.state)?.[1]; // a command can cut a name short
       const at = (key) => s[key] ?? said?.[key] ?? seen?.get(name)?.[key], startedAt = s.state === 'todo' ? undefined : at('startedAt') ?? before, doneAt = s.state === 'done' ? at('doneAt') : undefined; before = doneAt;
