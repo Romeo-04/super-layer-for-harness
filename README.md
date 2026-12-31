@@ -15,6 +15,7 @@ this computer: `.gitignore` leaves out `learning/LEDGER.md`, `.progress/` and wh
 | Design or restyle a screen | "Follow the design workflow", with a link or image, or `/design-workflow` | `DESIGN-WORKFLOW.md` |
 | See how code works, with diagrams | "Explain the architecture of ...", or `/explain-architecture` | `UNDERSTANDING.md`, part A |
 | Learn the design while it is built | `/learn-build`. It runs only when you ask | `UNDERSTANDING.md`, part B |
+| See what every agent is doing | Double-click `tools/agent-view/agent-view.cmd` | `AGENT-VIEW.md` |
 
 In Claude Code, `~/.claude/CLAUDE.md` points every project at these files. In another tool, name the
 file.
@@ -26,6 +27,7 @@ file.
 | `BUILD-WORKFLOW.md` | The engineering: from a request to proven, explained code. |
 | `DESIGN-WORKFLOW.md` | The design: from a reference to a screen that matches it, with a loop that fixes its own faults. |
 | `UNDERSTANDING.md` | Diagrams and traces that explain the code, and the teaching mode. |
+| `AGENT-VIEW.md` | The live page of all agents: how to open it, how to read it and what it cannot know. |
 | `WORKFLOW.md` | The shipping process: ten steps from request to merged change. |
 | `AUTHORITY.md` | Who decides: what an agent does alone, what it asks first, what it never does. Covers email, design and progress checks too. |
 | `templates/orchestrator-prompt.md` | Paste into the tool that coordinates. It makes that tool follow `WORKFLOW.md`. |
@@ -41,6 +43,7 @@ file.
 | `adapters/chatgpt.md` | How each step maps to ChatGPT or Codex. |
 | `tools/ui-check.mjs` | Measures a page in Chrome or Edge and lists its faults. Needs Node 22 and nothing else. |
 | `tools/ui-probe.js` | The same measurement, to run inside a page behind a login. |
+| `tools/agent-view/` | The agent view. Needs Node 22 and nothing else. |
 | `skills/` | The four Claude Code skills. Each one only points at a file above. |
 | `vendor/` | Guides copied from other people, with their licences. |
 | `SOURCES.md` | Who each practice came from. |

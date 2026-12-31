@@ -15,6 +15,7 @@ or cloud tasks) can. Use Codex for the implementing steps and ChatGPT for planni
 | Questions | Put the batched questions, with a recommended option first, in your message. |
 | Dead or stuck task | Start a new task on the same branch. Tell it to inspect `git status` and `git log`, then continue. |
 | Context control | One task per unit. Long ChatGPT threads degrade: restart from the brief. |
+| Watching the agents | Let each one keep a progress file from `templates/progress.md`, and open that file. The page in `AGENT-VIEW.md` shows Claude Code only. |
 | Hand-back | Check the pull request diff and run the gate yourself. A chat that says it ran tests may not have. |
 
 Without any agent tool, the workflow still holds: you are the coordinator, ChatGPT drafts the

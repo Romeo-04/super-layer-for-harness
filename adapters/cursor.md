@@ -12,4 +12,5 @@
 | Questions | Cursor has no structured question tool. Put the batched questions, with a recommended option first, in your own message. |
 | Dead or stuck chat | Start a new chat on the same worktree. Tell it to run `git status` and `git log`, then continue. |
 | Context control | Start a new chat per unit. Long chats re-read everything on each turn. |
+| Watching the agents | Let each one keep a progress file from `templates/progress.md`, and open that file. The page in `AGENT-VIEW.md` shows Claude Code only. |
 | Hand-back | Check the agent's claims in the diff view and by running the gate yourself. |

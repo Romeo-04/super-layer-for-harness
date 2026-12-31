@@ -1,7 +1,7 @@
 # Progress file
 
 For work with three or more steps. Before the first step, copy the part below the line to
-`.progress/{task}.md` in the project and fill it in. The agent view (`tools/agent-view/`) draws its steps,
+`.progress/{task}.md` in the project and fill it in. The agent view (`AGENT-VIEW.md`) draws its steps,
 and a new chat can go on from it.
 
 - Every agent keeps its own file, helpers too. Never write in the file of another agent.
