@@ -190,6 +190,8 @@ Most of these come from faults that were seen on the screen.
 - A tap tells what pointing tells.
 - A scroll may move open details but never open them. The next touch takes them away.
 - Nothing sticks out sideways. A label that nobody can see still takes room.
+- What stands below the Plan stays still while a step runs. So an open step keeps the height it has
+  reached, also when the next action has a shorter name.
 
 ### Settings of the person
 

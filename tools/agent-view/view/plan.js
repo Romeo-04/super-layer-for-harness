@@ -178,7 +178,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     const openKey = m.open === 'solo' || m.open === 'end' ? m.open : `s${m.open}`, b = bands.get(openKey) ?? band(openKey), opening = openUpBand(b, stay);
     const o = b.open, { words: w } = o, spare = H - head.tall - m.helpers.length * rows.helper - Math.min(6, n) * rows.step, beside = !narrow && H > 0 && spare < W * 0.95;
     w.el.style.width = `${Math.round(W * (beside ? widthRoom(t.figure, W) : 1) - left - (narrow ? 20 : 24))}px`;
-    const fresh = opening || o.key !== `${t.figure}`; o.key = `${t.figure}`;
+    const key = `${t.figure} ${W}`, fresh = opening || o.key !== key; o.key = key;
     const turned = o.wall && o.wall !== look.wall; // the same step, on another wall: it asks something, or goes on
     if (turned) w.forget();
     o.wall = look.wall;
@@ -192,7 +192,9 @@ export function stage({ pick, begin = 'first', quick = false }) {
     }
     // The words set how low the ground can be, and "Step 4 of 7" needs its own room above it.
     const wordsTall = w.el.offsetHeight + 28, guess = scaleFor(t.figure, W, 440, beside) * RIBBON, count = w.of.classList.contains('ground') ? w.of.offsetHeight + 32 : 0;
-    const least = !beside ? Math.max(narrow ? 480 : 640, wordsTall + (narrow ? 300 : 420)) : Math.max(H < 760 ? 360 : 420, wordsTall + 54 + guess + count);
+    // On a small screen the page goes on below. So a door that stands open never gets shorter: the next action has a shorter
+    // name, and all of that would move.
+    const least = o.least = Math.max(H || fresh || turned ? 0 : o.least, !beside ? Math.max(narrow ? 480 : 640, wordsTall + (narrow ? 300 : 420)) : Math.max(H < 760 ? 360 : 420, wordsTall + 54 + guess + count));
     const place = arrange(m, head.tall, least), scale = scaleFor(t.figure, W, beside ? place.open.tall : Math.min(narrow ? 306 : 900, place.open.tall - wordsTall), beside), line = Math.round(scale * RIBBON);
     const shift = roll(place, more, stay);
     dress(root, { '--line': `${line}px`, '--mid': `${EDGE + line / 2}px` });
