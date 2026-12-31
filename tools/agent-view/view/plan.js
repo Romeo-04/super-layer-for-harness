@@ -221,7 +221,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
         x.el.style.transition = 'none'; x.el.style.transform = `translateY(${(s.key === 'end' ? place.total : next ? bands.get(next.key)?.y ?? s.y + s.tall : place.total) + shift}px)`; void x.el.offsetHeight; x.el.style.transition = '';
       }
       x.y = s.y; x.el.style.zIndex = s.z; x.el.style.transform = `translateY(${s.y}px)`;
-      x.row.inert = !!s.open || !s.tall;
+      x.row.inert = !!s.open; x.el.inert = !s.tall;
       if (s.key.startsWith('k-')) drawFork(x, isNew && !stay && how !== 'first');
     }
     for (const [key, x] of bands) if (!wanted.has(key)) leave(x, place, stay);
@@ -297,7 +297,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     const p = b.open.brush.tip(), at = { x: p.x, y: p.y + b.y }, paint = paintOf(agent), colours = [look.stripes, [paint.deep, look.stripes[0], paint.deep]];
     const pieces = Array.from({ length: 34 }, (_, i) => ({ ...at, dir: -Math.PI * (0.02 + 1.06 * i / 33), angle: i, long: p.wide * 0.8, wide: p.wide * 0.8 }));
     sparks(pieces, at, { reach: Math.min(W, 900) * 0.62, stripes: colours[0], ms: 1500 });
-    [...bands.values()].filter((x) => x.key[0] === 's' && x.y != null && !x.row.inert).sort((x, y) => y.y - x.y).forEach((x, i) => {
+    [...bands.values()].filter((x) => x.key[0] === 's' && x.y != null && !x.row.inert && !x.el.inert).sort((x, y) => y.y - x.y).forEach((x, i) => {
       const at = 'translate(-50%, -50%)', row = x.row.firstChild;
       row?.querySelector('.mark')?.animate([{ transform: `${at} scale(1)` }, { transform: `${at} scale(1.5)`, offset: 0.35 }, { transform: `${at} scale(1)` }], { duration: 420, delay: 60 + i * 45, easing: CSS.out });
       row?.querySelector('.text')?.animate([{ transform: 'none' }, { transform: 'translateX(10px)', offset: 0.35 }, { transform: 'none' }], { duration: 420, delay: 60 + i * 45, easing: CSS.out });
@@ -307,7 +307,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     bands.delete(x.key);
     if (stay) return x.el.remove();
     const next = place.spots.filter((q) => q.z > Number(x.el.style.zIndex)).sort((p, q) => p.z - q.z)[0];
-    x.row.inert = true; x.y = next ? next.y : place.total; x.el.style.transform = `translateY(${x.y}px)`;
+    x.el.inert = true; x.y = next ? next.y : place.total; x.el.style.transform = `translateY(${x.y}px)`;
     drop(x);
   }
   // It is taken away when its slide is over.
