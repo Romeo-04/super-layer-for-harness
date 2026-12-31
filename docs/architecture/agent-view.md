@@ -246,7 +246,7 @@ failing test of step 2 is written, so the agent ticks that step: in `.progress/d
 | 8 | `read/agents.mjs:85` `timed()` | The plan and `f` | Gives each step its times and counts what was done in it | Step 2: 104 seconds, `acts: 2`, `failed: 1` |
 | 9 | `agent-view.mjs:25` `send()` | The agent as text | The text differs from the one this page got last | One message of 1,926 bytes |
 | 10 | `view/app.js:143` `onmessage` | The message | Keeps the agent in `known`. Then `take()`, `draw()`, `change()` | A call of `update()` |
-| 11 | `view/plan.js:369` `update()` | The agent, and `"move"` | `settle()`: the painted 2 flies apart (`explode()`), its band closes, the band of step 3 opens, and `show()` in `board.js` writes a 3 | You see step 3, less than a second after the edit |
+| 11 | `view/plan.js:369` `update()` | The agent, and `"move"` | `settle()`: the painted 2 flies apart (`explode()`), its band closes, the band of step 3 opens, and `show()` in `board.js` writes a 3 | You see step 3, about a second after the edit at the latest |
 
 Underneath:
 
