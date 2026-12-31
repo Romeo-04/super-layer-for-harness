@@ -102,7 +102,7 @@ finger around them, and its table holds the same facts in rows.
 | Lane | `.lane` | One per agent. The chosen one is tall and has one row per step |
 | Details on pointing | `.tip` | They add, they are never the only place |
 | What it did | `.feed` | Stops on the line. A failed one is red and says so |
-| Notice | `.lost` | Says what stopped and what to do |
+| Notice | `.lost` | Says what stopped and what to do. The page ends above it, so its last lines can be read |
 
 | State | How it shows |
 |---|---|
@@ -132,6 +132,7 @@ Nothing here is ever disabled, because the page changes nothing.
 | New words | 180 to 240 ms. The first ones of a view 320 ms, 50 ms apart. Old ones leave in 90 to 200 ms | out |
 | The fill of the chosen agent | 220 ms | out |
 | The line under the tabs | 260 ms | door |
+| The notice | In 260 ms, out 160 ms. When it stands, the page makes room at once | out |
 | Rows that make room | 280 ms. A new row drops in after 80 ms, for 240 ms | out |
 | Another view | 380 ms, uncovered from the side you go to | out |
 | The first agent | 380 ms, uncovered from above. A Plan with the panel beside it: from the left | out |
