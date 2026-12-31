@@ -98,7 +98,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
 
   function foldRow(b, up, count) {
     const opened = up ? openUp : openDown;
-    if (!b.row.firstChild) b.row.append(h('button', { class: `row fold ${up ? 'done' : 'todo'}`, type: 'button', onclick: press((key) => { up ? openUp = !openUp : openDown = !openDown; settle(key ? 'still' : 'move'); }) }, up ? track() : h('i', { class: 'guide' }), h('span', { class: 'mark' }, icon('more', 16)), h('span', { class: 'text' })));
+    if (!b.row.firstChild) b.row.append(h('button', { class: `row fold ${up ? 'done' : 'todo'}`, type: 'button', onclick: press((key) => { up ? openUp = !openUp : openDown = !openDown; settle(key ? 'still' : 'move', !up && openDown); }) }, up ? track() : h('i', { class: 'guide' }), h('span', { class: 'mark' }, icon('more', 16)), h('span', { class: 'text' })));
     const row = b.row.firstChild;
     row.setAttribute('aria-expanded', opened);
     put(row.querySelector('.text'), up ? (opened ? 'Fold the finished steps' : `${many(count, 'step')} done`) : opened ? 'Fold the steps to come' : `${count} more steps`);
@@ -161,7 +161,8 @@ export function stage({ pick, begin = 'first', quick = false }) {
 
   // ---- Putting it together --------------------------------------------------------------------------
   // how: 'first' (it was not here before), 'move' (slide to the new place) or 'still' (be there at once)
-  function settle(how) {
+  // more: the steps to come were just folded out, so the stage shows them
+  function settle(how, more) {
     if (!agent || !W) return;
     const was = model, narrow = W < 560, paint = paintOf(agent), night = dark.matches;
     model = read();
@@ -192,7 +193,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     const wordsTall = w.el.offsetHeight + 28, guess = scaleFor(t.figure, W, 440, beside) * RIBBON, count = w.of.classList.contains('ground') ? w.of.offsetHeight + 32 : 0;
     const least = !beside ? Math.max(narrow ? 480 : 640, wordsTall + (narrow ? 300 : 420)) : Math.max(H < 760 ? 360 : 420, wordsTall + 54 + guess + count);
     const place = arrange(m, head.tall, least), scale = scaleFor(t.figure, W, beside ? place.open.tall : Math.min(narrow ? 306 : 900, place.open.tall - wordsTall), beside), line = Math.round(scale * RIBBON);
-    sheet.style.height = `${place.total}px`;
+    const shift = roll(place, more, stay);
     dress(root, { '--line': `${line}px`, '--mid': `${EDGE + line / 2}px` });
     dress(b.el, { '--ink': look.ink, '--on': look.wall });
     if (w.of.classList.contains('ground')) rest(o, Math.round(place.open.tall - 28 - line - 46 - w.of.offsetHeight), !stay);
@@ -200,7 +201,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     const wanted = new Set(['head', ...place.spots.map((s) => s.key)]), forward = was && rank(m.live, n) > rank(was.live, was.steps.length) && looking == null && how === 'move';
     const oldKey = was && (was.open === 'solo' || was.open === 'end' ? was.open : `s${was.open}`), old = oldKey && oldKey !== openKey ? bands.get(oldKey) : null;
     // The step it just finished flies apart, before its band closes.
-    if (forward && old?.open && !stay) explode(old, was);
+    if (forward && old?.open && !stay) explode(old, was, shift);
 
     if (stay || how === 'first') root.classList.add('still');
     inOrder(place.spots);
@@ -217,7 +218,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
       if (s.key === 'end' && !s.open) dress(x.el, { '--wall': paint.hot, '--ink': paint.ink });
       if (isNew && how !== 'first' && !stay) { // it comes out from under the band that follows it
         const next = place.spots.filter((q) => q.z > s.z).sort((p, q) => p.z - q.z)[0];
-        x.el.style.transition = 'none'; x.el.style.transform = `translateY(${s.key === 'end' ? place.total : next ? bands.get(next.key)?.y ?? s.y + s.tall : place.total}px)`; void x.el.offsetHeight; x.el.style.transition = '';
+        x.el.style.transition = 'none'; x.el.style.transform = `translateY(${(s.key === 'end' ? place.total : next ? bands.get(next.key)?.y ?? s.y + s.tall : place.total) + shift}px)`; void x.el.offsetHeight; x.el.style.transition = '';
       }
       x.y = s.y; x.el.style.zIndex = s.z; x.el.style.transform = `translateY(${s.y}px)`;
       x.row.inert = !!s.open || !s.tall;
@@ -243,6 +244,26 @@ export function stage({ pick, begin = 'first', quick = false }) {
     if (stay || how === 'first') { void root.offsetHeight; root.classList.remove('still'); }
     put(news, agent.status === 'needs' ? `${agent.name}: ${STATUS.needs}` : typeof m.live === 'number' ? `${headline(agent)}: ${m.steps[m.live].text}` : headline(agent));
   }
+  // A stage that is too tall for the window can be scrolled. When a change scrolls it, every band starts from where it
+  // stands on the screen, so the button that was pressed stays under the pointer. A sheet that gets shorter is cut off
+  // after the slide.
+  let total = 0, trim = 0;
+  const cut = () => { clearTimeout(trim); trim = 0; sheet.style.height = `${total}px`; };
+  function roll(place, more, stay) {
+    const from = root.scrollTop, end = H ? place.total - H : 0, first = more && place.spots.at(-1 - place.spots.at(-1).count);
+    const shift = Math.min(end, first ? first.y - ROW : from) - from;
+    total = place.total;
+    if (shift < 0 && !stay) { clearTimeout(trim); trim = setTimeout(cut, 540); } else if (!trim || stay || total > sheet.offsetHeight) cut();
+    if (!shift) return 0;
+    root.scrollTop = from + shift;
+    if (stay) return shift;
+    const all = [...bands.values(), ...gone.values()].filter((x) => x.y != null), at = all.map((x) => new DOMMatrixReadOnly(getComputedStyle(x.el).transform).m42 + shift);
+    all.forEach((x, i) => { x.el.style.transition = 'none'; x.el.style.transform = `translateY(${at[i]}px)`; });
+    void sheet.offsetHeight;
+    all.forEach((x) => { x.el.style.transition = ''; x.el.style.transform = `translateY(${x.y}px)`; });
+    gone.forEach(drop);
+    return shift;
+  }
   const rank = (live, n) => live === 'solo' ? -1 : live === 'end' ? n : live;
   const widthRoom = (f, w) => { const s = scaleFor(f, w, 4000, true); return f === 'tick' ? 0.6 : f === 'loop' ? 0.94 : leftOf(f, w, s) / w; };
 
@@ -265,10 +286,10 @@ export function stage({ pick, begin = 'first', quick = false }) {
     canvas.style.top = `${top}px`; root.append(canvas);
     burst(canvas, fit(canvas, W, H || root.offsetHeight), pieces.map((q) => ({ ...q, y: q.y - top })), { x: at.x, y: at.y - top, ...options });
   }
-  function explode(b, was) {
-    const p = b.open.brush.pieces();
+  function explode(b, was, shift) {
+    const p = b.open.brush.pieces(), top = b.y + shift;
     if (!p) return;
-    sparks(p.list.map((q) => ({ ...q, y: q.y + b.y })), { x: p.x, y: p.y + b.y }, { reach: Math.min(W, 900) * 0.36, stripes: lookAt(was).stripes });
+    sparks(p.list.map((q) => ({ ...q, y: q.y + top })), { x: p.x, y: p.y + top }, { reach: Math.min(W, 900) * 0.36, stripes: lookAt(was).stripes });
     queueMicrotask(() => b.row.querySelector('.mark')?.animate([{ transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1.18)', opacity: 1, offset: 0.55 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }], { duration: 340, delay: 90, easing: CSS.out, fill: 'backwards' }));
   }
   // Everything is done: the tick fires from its tip, and a wave runs up through the finished steps.
@@ -286,9 +307,11 @@ export function stage({ pick, begin = 'first', quick = false }) {
     bands.delete(x.key);
     if (stay) return x.el.remove();
     const next = place.spots.filter((q) => q.z > Number(x.el.style.zIndex)).sort((p, q) => p.z - q.z)[0];
-    x.row.inert = true; x.el.style.transform = `translateY(${next ? next.y : place.total}px)`;
-    gone.set(x.key, x); x.gone = setTimeout(() => { gone.delete(x.key); x.el.remove(); }, 540);
+    x.row.inert = true; x.y = next ? next.y : place.total; x.el.style.transform = `translateY(${x.y}px)`;
+    drop(x);
   }
+  // It is taken away when its slide is over.
+  const drop = (x) => { clearTimeout(x.gone); gone.set(x.key, x); x.gone = setTimeout(() => { gone.delete(x.key); x.el.remove(); }, 540); };
 
   // ---- The head, and small rows ---------------------------------------------------------------------
   function headBand() {
