@@ -33,6 +33,7 @@ export function clock(draw) {
     set(now) { for (const [name, v] of Object.entries(now)) { moves[name]?.done(false); delete moves[name]; values[name] = v; } if (!on) draw(values); },
     go(name, to, ms, { ease = OUT, wait = 0 } = {}) {
       if (moves[name]?.to === to) return moves[name].end;
+      if (!moves[name] && values[name] === to) return Promise.resolve(true);
       moves[name]?.done(false);
       let done;
       const end = new Promise((ok) => { done = ok; });
