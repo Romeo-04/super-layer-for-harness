@@ -19,10 +19,11 @@ export function headOf(pick) {
   };
 }
 
-// The words for this moment. busy: how many of its helpers still work.
+// The words for this moment. busy: how many of its helpers still work. A time that counts on stands apart in "time": words
+// that change come in again, and a time only counts.
 export function telling(agent, busy, now) {
   const q = agent.ask?.questions?.[0], act = agent.now, waited = span(now - (agent.last ?? now)), its = { figure: figure(agent), face: doing(agent) };
-  if (agent.status === 'needs' && q) return { ...its, title: q.question, now: `Asked ${span(now - (agent.ask.t ?? now))} ago`, options: q.options, says: `Answer it in the agent’s chat${agent.ask.questions.length > 1 ? `. ${many(agent.ask.questions.length - 1, 'more question')} there` : ''}.` };
+  if (agent.status === 'needs' && q) return { ...its, title: q.question, now: 'Asked', time: `${span(now - (agent.ask.t ?? now))} ago`, options: q.options, says: `Answer it in the agent’s chat${agent.ask.questions.length > 1 ? `. ${many(agent.ask.questions.length - 1, 'more question')} there` : ''}.` };
   const line = agent.status === 'working' ? { icon: act?.kind ?? 'think', now: `${say(act) || 'Thinking'}${agent.hold ? '. It may need your permission' : ''}`, time: span(now - (act?.t ?? agent.last ?? now)) }
     : agent.status === 'idle' ? { icon: 'wait', now: busy ? `Waiting for ${many(busy, 'helper')}` : `Waiting for your next message${agent.waits ? `, with ${many(agent.waits, 'command')} still running` : ''}`, time: now - agent.last < 5e3 ? '' : waited }
     : { icon: agent.status === 'closed' ? 'closed' : 'tick', now: STATUS[agent.status], time: `${waited} ago` };

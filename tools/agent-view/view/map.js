@@ -84,7 +84,8 @@ export function map({ pick, begin = 'first', quick = false }) {
   function centre(act) {
     const t = telling(agent, helpers.filter(isLive).length, now), since = span(now - agent.last);
     if (t.title) return t;
-    return { ...t, title: t.now, now: agent.status === 'working' ? means(act, act && act !== agent.now) : agent.status === 'idle' ? `Idle for ${since}` : `Last action ${since} ago`, time: agent.status === 'working' ? t.time : '' };
+    const [line, time] = agent.status === 'working' ? [means(act, act && act !== agent.now), t.time] : agent.status === 'idle' ? ['Idle for', since] : ['Last action', `${since} ago`];
+    return { ...t, title: t.now, now: line, time };
   }
 
   // ---- Putting it together --------------------------------------------------------------------------

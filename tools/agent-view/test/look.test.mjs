@@ -83,6 +83,15 @@ test('a row that only moves is never taken off the page, so the focus stays in i
   assert.equal(taken, 0);
 });
 
+test('a time that counts on is no part of the words, or they would come in again every second', async () => {
+  globalThis.matchMedia = () => ({ matches: false });
+  const { telling } = await import('../view/words.js'), at = 1e6;
+  for (const agent of [{ status: 'needs', ask: { t: at, questions: [{ question: 'Which port?', options: [] }] } }, { status: 'working', now: { t: at, kind: 'read', label: 'Reading', target: 'map.ts' } }, { status: 'idle' }, { status: 'done' }, { status: 'closed' }]) {
+    const [a, b] = [7e3, 9e3].map((later) => telling({ started: 0, last: at, ...agent }, 0, at + later));
+    assert.equal(a.now, b.now); assert.notEqual(a.time, b.time);
+  }
+});
+
 test('a model has the name that people use', () => {
   const names = { 'claude-opus-5-6': 'Opus 5.6', 'claude-opus-5-6[1m]': 'Opus 5.6', 'claude-haiku-5-5-20260401': 'Haiku 5.5', 'claude-fable-6-20270301': 'Fable 6', 'us.anthropic.claude-sonnet-5-6-v1:0': 'Sonnet 5.6', opus: 'Opus' };
   for (const [id, name] of Object.entries(names)) assert.equal(modelName(id), name);
