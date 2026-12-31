@@ -33,7 +33,7 @@ export function sync(parent, items, keyOf, make, update) {
     if (!old) e.dataset.key = key;
     had.delete(key);
     update?.(e, item, !old);
-    if (e === at) at = at.nextElementSibling; else parent.insertBefore(e, at);
+    if (e === at) at = at.nextElementSibling; else if (old && parent.moveBefore) parent.moveBefore(e, at); else parent.insertBefore(e, at); // a node that is only moved keeps the focus
   }
   for (const e of had.values()) e.remove();
 }

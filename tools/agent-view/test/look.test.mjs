@@ -76,6 +76,13 @@ test('two notes with the same words stay two rows, and a row that stays is not m
   assert.deepEqual(show('Lock added'), ['Lock added']); assert.equal(rows[0], before[1]);
 });
 
+test('a row that only moves is never taken off the page, so the focus stays in it', () => {
+  const { rows, make, list } = madeUpList(), { insertBefore } = list; let taken = 0;
+  list.moveBefore = insertBefore; list.insertBefore = (e, at) => { taken += rows.includes(e); insertBefore(e, at); };
+  for (const order of [['one', 'two', 'three'], ['three', 'one', 'two'], ['two', 'new', 'three']]) { sync(list, order, (x) => x, make); assert.deepEqual(rows.map((e) => e.text), order); }
+  assert.equal(taken, 0);
+});
+
 test('a model has the name that people use', () => {
   const names = { 'claude-opus-5-6': 'Opus 5.6', 'claude-opus-5-6[1m]': 'Opus 5.6', 'claude-haiku-5-5-20260401': 'Haiku 5.5', 'claude-fable-6-20270301': 'Fable 6', 'us.anthropic.claude-sonnet-5-6-v1:0': 'Sonnet 5.6', opus: 'Opus' };
   for (const [id, name] of Object.entries(names)) assert.equal(modelName(id), name);
