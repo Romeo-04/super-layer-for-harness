@@ -29,8 +29,9 @@ export function stage({ pick, begin = 'first', quick = false }) {
     const above = Math.max(0, openAt), between = Math.max(0, liveAt - openAt), below = Math.max(0, n - 1 - Math.max(openAt, liveAt));
     const extra = m.helpers.length * HELPER + (m.extra ? ROW : 0);
     const room = Math.max(2, (H ? Math.floor((H - head - least - extra) / ROW) : 6) - between);
-    let up = above, down = below;
-    if (up + down > room) { up = Math.min(above, Math.max(Math.ceil(room / 2), room - below)); down = Math.min(below, Math.max(1, room - up)); }
+    const most = H ? above : Math.min(above, 1); // on a phone the finished steps share one row, so that the step it is on comes first
+    let up = most, down = below;
+    if (up + down > room) { up = Math.min(most, Math.max(Math.ceil(room / 2), room - below)); down = Math.min(below, Math.max(1, room - up)); }
     const packUp = up < above ? above - up + 1 : 0, packDown = down < below ? below - down + 1 : 0;
     const spots = [];
     let y = head;
