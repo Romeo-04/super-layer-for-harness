@@ -4,6 +4,8 @@ One page that shows every Claude Code agent on this computer while it works: wha
 code it changes, which issue it solves, its plan and the step it is on. It reads the files that Claude
 Code writes anyway. It changes nothing and sends nothing.
 
+![A step gets done, the painted 3 becomes a 4 and a helper branches off. Then the Map and the Timeline open. All agents are made up.](docs/screenshots/agent-view.gif)
+
 ## Open it
 
 | From | Do this |
@@ -22,6 +24,10 @@ you close it. http://127.0.0.1:4517/?demo shows the same page with made-up agent
 | **Plan** | What is this agent doing, and how far is it? Each step is a band of colour. The painted line runs down through the finished steps and writes the number of the current one. Click a step to see what was done in it. |
 | **Map** | Which parts of the harness does it use? On the left is what it was told: your request, the rules and skills, the plan. On the right is what it uses: tools, files, checks, servers, helpers and hooks. The line runs to the part in use. |
 | **Timeline** | What do all agents do at the same time? Each line runs from left to right and climbs one level with every finished step. A helper branches off from the agent that sent it. Point at a lane to see the time, the step and the action there. On a touch screen, tap the lane that is open. |
+
+![The Map: what the agent was told on the left, what it uses on the right, and the line to the part in use](docs/screenshots/agent-view-map.png)
+
+![The Timeline: one painted line for each agent, with its steps, its questions and its helpers](docs/screenshots/agent-view-timeline.png)
 
 The big sign says where an agent stands:
 
