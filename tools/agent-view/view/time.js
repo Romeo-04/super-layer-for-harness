@@ -268,7 +268,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
   // The mark with the focus tells at its own place, also when the page had to scroll to it.
   function tellMark() { const { p } = pointIn({ target: document.activeElement }); if (!p) return hush(); const b = p.post.getBoundingClientRect(); tell(p.lines, b.right - 8, b.bottom - 8, true); }
   root.addEventListener('focusin', (e) => { if (touched || e.target.matches(':focus-visible')) tellMark(); }); root.addEventListener('focusout', hush);
-  const gone = new AbortController(); addEventListener('scroll', () => { document.activeElement.matches('.post:focus-visible') ? tellMark() : hush(); }, { passive: true, capture: true, signal: gone.signal });
+  const gone = new AbortController(); addEventListener('scroll', () => { tip.hasAttribute('data-on') && document.activeElement.matches('.post:focus-visible') ? tellMark() : hush(); }, { passive: true, capture: true, signal: gone.signal });
   root.onkeydown = (e) => {
     if (e.key === 'Escape') return hush();
     const { l } = pointIn(e), here = e.target.closest('.call, .post'); if (!l || !here || e.altKey || e.ctrlKey || e.metaKey) return;
