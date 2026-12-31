@@ -6,10 +6,11 @@ import { STATUS, dress, h, icon, isLive, many, put, say, span, sync } from './pa
 import { map } from './map.js';
 import { stage } from './plan.js';
 import { side } from './side.js';
+import { timeline } from './time.js';
 
 const $ = (s) => document.querySelector(s), asked = new URLSearchParams(location.search), fixed = asked.get('at');
 // all: one view for every agent. Without it, each agent gets a view of its own. wide: it takes the place of the panel too.
-const VIEWS = { plan: { name: 'Plan', make: stage }, map: { name: 'Map', make: map, wide: true } };
+const VIEWS = { plan: { name: 'Plan', make: stage }, map: { name: 'Map', make: map, wide: true }, time: { name: 'Timeline', make: timeline, all: true, wide: true } };
 let state = null, chosen = '', view = 'plan', shown = null, offset = 0, lost = false;
 const opened = new Set(); // groups of finished agents that stand open in the list
 
@@ -59,7 +60,7 @@ function drawList(now) {
 function pick(id, event) {
   if (id === chosen && shown) return;
   chosen = id; writeAddress();
-  if (!event?.detail) return draw();
+  if (!event?.detail) return draw(null, 'still');
   const row = event.currentTarget.getBoundingClientRect(), box = $('#main').getBoundingClientRect();
   draw(innerWidth < 860 ? 'top' : `inset(${Math.max(0, row.top - box.top)}px 100% ${Math.max(0, box.bottom - row.bottom)}px 0)`);
 }

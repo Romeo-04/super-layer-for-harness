@@ -13,7 +13,7 @@ body, h1, h2, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; } .tabs :focus-visible, .parent:focus-visible, .kid :focus-visible { outline-offset: 2px; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; } :is(.tabs button, .parent, .kid button, .call, .post, .others button):focus-visible { outline-offset: 2px; }
 ::selection { background: var(--ink-1); color: var(--page); }
 .unseen { position: absolute; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -153,6 +153,36 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 [data-stacked] .self { padding: 20px 20px calc(var(--loop) - var(--line) / 2 + 96px) var(--text); }
 [data-stacked] .ways { position: absolute; left: calc(var(--loop) + 36px); right: 16px; bottom: calc(var(--loop) / 2 + 46px); display: grid; margin: 0; }
 
+/* The timeline: every agent on one clock. A lane is a full sheet that only slides up and down, and a later one covers the end
+   of the one before it. */
+.lanes { background: var(--well); color: var(--ink-1); } .lanes .sheet { min-height: 0; isolation: isolate; }
+.ruler { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 6px 24px 30px; background: var(--page); }
+.choose { display: flex; margin-left: -12px; }
+.choose button, .flat { min-height: 36px; padding: 0 12px; font-weight: 600; color: var(--ink-2); transition: color 150ms, background-color 150ms, transform 160ms var(--out); }
+.choose [aria-pressed="true"], .flat[aria-pressed="true"] { background: var(--ink-1); color: var(--page); }
+.keys { display: flex; gap: 20px; margin-left: auto; font-size: 13px; color: var(--ink-2); } .keys li { display: flex; align-items: center; gap: 8px; }
+.keys i { width: 24px; height: 9px; background: var(--ink-1); } .keys [data-sign="waits"] i { height: 3px; } .keys [data-sign="did"] i { width: 12px; height: 12px; border-radius: 50%; }
+.hours { position: absolute; left: 0; bottom: 0; height: 26px; font-size: 13px; line-height: 20px; color: var(--ink-2); }
+.hours li { position: absolute; left: 0; top: 0; white-space: nowrap; transition: opacity 160ms; } .hours span { display: block; transform: translateX(-50%); } .hours [data-off] { opacity: 0; } .hours [data-key="now"] { font-weight: 700; color: var(--ink-1); }
+.lane { position: absolute; inset: 0; background: var(--wall); color: var(--ink); cursor: pointer; transition: color 200ms; }
+.say { position: absolute; left: 24px; right: 96px; top: 12px; display: grid; justify-items: start; pointer-events: none; }
+.call, .gist { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform 520ms var(--door), scale 160ms var(--out); }
+.call { font-size: 18px; line-height: 24px; font-weight: 700; transform-origin: 0 0; pointer-events: auto; } .gist { line-height: 20px; }
+.lane[data-open] .call { transform: scale(1.3334); max-width: 75%; } .lane[data-open] .gist { transform: translateY(9px); }
+.lane[data-lines="2"] .call { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; } .lane[data-lines="2"] .gist { transform: translateY(17px); }
+.lane .badge > * { transition: opacity 200ms, scale 520ms var(--door); } .lane:not([data-open]) .badge > * { scale: 0.8; } .lane .sparks { top: 0; }
+.post { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; } .post::after { content: ""; position: absolute; inset: -5px; }
+.post b { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; font-size: 15px; font-weight: 700; background: var(--ink); color: var(--on); transition: opacity 160ms var(--out), transform 200ms var(--out); }
+.lane:not([data-open]) .post b { scale: 0.85; }
+.post:is([data-state="todo"], [data-state="now"], [data-state="blocked"]) b { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+.post[data-off] { pointer-events: none; } .post[data-off] b { opacity: 0; transform: scale(0.9); }
+.tag { position: absolute; left: 0; top: 0; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transition: opacity 160ms var(--out); } .tag[data-off] { opacity: 0; }
+.tag:is([data-state="now"], [data-state="blocked"], [data-state="kid on"]) { font-weight: 700; } .tag[data-state^="kid"] { font-size: 13px; font-weight: 600; }
+.hair { position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: currentColor; opacity: 0; pointer-events: none; } [data-hair] .hair { opacity: 0.7; }
+.tip { position: fixed; left: 0; top: 0; z-index: 3; display: grid; gap: 2px; width: max-content; max-width: 320px; padding: 10px 14px; font-size: 13px; line-height: 18px; background: var(--page); color: var(--ink-1); outline: 1px solid var(--rule); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 125ms var(--out); } .tip[data-on] { opacity: 1; visibility: visible; } .tip strong { font-size: 15px; line-height: 20px; }
+.others { position: absolute; inset: 0; display: flex; align-items: flex-start; gap: 16px; padding: 13px 24px; background: var(--well); color: var(--ink-1); } .others button { font-weight: 600; text-decoration: underline; transition: transform 160ms var(--out); }
+.events { padding: 8px 24px 32px; background: var(--page); min-height: 100%; } .events table { width: 100%; border-collapse: collapse; } .events :is(th, td) { text-align: left; vertical-align: top; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--rule); } .events th { font-size: 13px; color: var(--ink-2); } .events td:is(:first-child, :last-child) { white-space: nowrap; }
+
 /* The panel. The code sits on the agent's dark wall; the file in use fills with its colour; what it did are stops on its line. */
 .side { overflow: hidden auto; display: grid; align-content: start; scrollbar-width: thin; }
 .side section { position: relative; padding: 20px 24px 8px; }
@@ -186,7 +216,8 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .row .mark, .row .text, .row .sub, .parent svg, .agent canvas { transition: transform 160ms var(--out); }
 .parent, .kid button, .group button { transition: color 150ms, transform 160ms var(--out); transform-origin: 0 50%; }
 @media (hover: hover) and (pointer: fine) {
-  :is(.tabs, .group) button:hover { color: var(--ink-1); }
+  :is(.tabs, .group, .choose) button:not([aria-pressed="true"]):hover, .flat:not([aria-pressed="true"]):hover { color: var(--ink-1); }
+  .lane:not([data-open]):hover .call { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .kid button:hover .name, .parent:hover span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .agent button:not([aria-current]):hover::before { clip-path: inset(0 0 0 calc(100% - 6px)); }
 }
@@ -194,8 +225,10 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
   button.row:hover .mark { transform: translate(-50%, -50%) scale(1.15); }
   button.row:hover :is(.text, .sub) { transform: translateX(6px); }
   .parent:hover svg { transform: translateX(-4px); }
+  .post:hover b { transform: scale(1.18); }
 }
-:is(.tabs button, .parent, .kid button, .group button):active { transform: scale(0.97); }
+:is(.tabs button, .parent, .kid button, .group button, .choose button, .flat, .others button):active { transform: scale(0.97); }
+.call:active { scale: 0.97; } .post:active b { transform: scale(0.94); }
 button.row:active .mark { transform: translate(-50%, -50%) scale(0.9); }
 .agent button:active canvas { transform: scale(0.95); }
 
@@ -220,4 +253,5 @@ button.row:active .mark { transform: translate(-50%, -50%) scale(0.9); }
   main { height: auto; overflow: visible; } .stage { position: relative; overflow: visible; }
   .side { grid-template-columns: minmax(0, 1fr); } .side section { padding-inline: 16px; } .code, .files li { margin-inline: -16px; } .files li, .code div { padding-inline: 16px; }
   .headline { padding: 14px 16px 14px var(--text); } .row { padding-right: 16px; }
+  .ruler { padding: 8px 16px 30px; } .keys { margin-left: 0; gap: 12px; } .flat { padding: 0 8px; margin: 0 -8px 0 auto; } .say { left: 16px; right: 64px; } .others, .events { padding-inline: 16px; }
 }
