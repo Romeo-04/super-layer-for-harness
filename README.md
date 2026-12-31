@@ -15,7 +15,7 @@ this computer: `.gitignore` leaves out `learning/LEDGER.md`, `.progress/` and wh
 | Design or restyle a screen | "Follow the design workflow", with a link or image, or `/design-workflow` | `DESIGN-WORKFLOW.md` |
 | See how code works, with diagrams | "Explain the architecture of ...", or `/explain-architecture` | `UNDERSTANDING.md`, part A |
 | Learn the design while it is built | `/learn-build`. It runs only when you ask | `UNDERSTANDING.md`, part B |
-| See what every agent is doing | Double-click `tools/agent-view/agent-view.cmd` | `AGENT-VIEW.md` |
+| See what every agent is doing | `/agent-view`, or double-click `tools/agent-view/agent-view.cmd` | `AGENT-VIEW.md` |
 
 In Claude Code, `~/.claude/CLAUDE.md` points every project at these files. In another tool, name the
 file.
@@ -44,7 +44,7 @@ file.
 | `tools/ui-check.mjs` | Measures a page in Chrome or Edge and lists its faults. Needs Node 22 and nothing else. |
 | `tools/ui-probe.js` | The same measurement, to run inside a page behind a login. |
 | `tools/agent-view/` | The agent view. Needs Node 22 and nothing else. |
-| `skills/` | The four Claude Code skills. Each one only points at a file above. |
+| `skills/` | The five Claude Code skills. Each one only points at a file above. |
 | `vendor/` | Guides copied from other people, with their licences. |
 | `SOURCES.md` | Who each practice came from. |
 | `learning/LEDGER.md` | Your private list of ideas: solid, shaky or open. It is not in the repository. |

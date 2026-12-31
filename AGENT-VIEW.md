@@ -9,6 +9,7 @@ Code writes anyway. It changes nothing and sends nothing.
 | From | Do this |
 |---|---|
 | The desktop | Double-click `tools/agent-view/agent-view.cmd` (Windows) |
+| Claude Code | `/agent-view` |
 | A terminal | `node tools/agent-view/agent-view.mjs --background --open` |
 
 The page is at http://127.0.0.1:4517/ and needs Node 22 or newer. It ends by itself ten minutes after
