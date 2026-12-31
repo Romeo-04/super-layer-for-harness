@@ -58,7 +58,7 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
     // An agent that stopped leaves actions without an end: they ended with it.
     const act = ({ ask, ...a }) => a.end || working || (a.behind && live) ? a : { ...a, end: f.last };
     const number = /(?:^|\/)(?!\d{4}-\d\d-\d\d)(?:issue-?|gh-?)?(\d{1,6})(?=[-_]|$)/i.exec(f.branch ?? '')?.[1];
-    const byUse = (map) => Object.fromEntries([...map].sort((a, b) => b[1] - a[1]));
+    const byUse = (map) => Object.fromEntries([...map].sort((a, b) => b[1] - a[1])), used = [...f.files.values()].filter((x) => x.reads || x.edits), changed = used.filter((x) => x.edits).length;
     return {
       settled: !f.cut && !!p.ready, ...rest, status, name: clip(name ?? f.ownTitle ?? f.title ?? firstWords(f.request) ?? spare ?? 'Untitled session', 120),
       cwd: tidy(cwd), project: tidy(p.root || cwd).split('/').filter((x) => !/^[0-9a-f]{16,}$/i.test(x)).pop(), branch: f.branch, model: f.model, effort: f.effort, mode: f.mode, context: f.context, pr: f.pr,
@@ -67,9 +67,9 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
       // Writing to a file takes no time. When it stays open, the agent is most likely waiting for a permission.
       hold: (status === 'working' && /^(Edit|Write|NotebookEdit)$/.test(open?.tool) && now - open.t > 15e3) || undefined,
       waits: live ? [...f.behind.values()].filter((a) => a.kind !== 'delegate').length || undefined : undefined,
-      touch: f.touch, files: [...f.files.values()].filter((x) => x.reads || x.edits).sort((a, b) => !!b.edits - !!a.edits || b.last - a.last).slice(0, 40).map((x) => ({ ...x, ...inGit(p, x.path) })),
+      touch: f.touch, files: used.sort((a, b) => !!b.edits - !!a.edits || b.last - a.last).slice(0, 40).map((x) => ({ ...x, ...inGit(p, x.path) })),
       spans: f.spans.filter((s) => now - s[1] < recent), started: Math.min(f.first ?? now, started ?? now), last: f.last,
-      harness: { rules: f.rules.size ? [...f.rules].map(([at, scope]) => ({ path: at, scope })) : p.rules ?? [], skills: byUse(f.skills), servers: byUse(f.servers), tools: byUse(f.tools), checks: { ...f.checks }, hooks: [...f.hooks].map(([event, n]) => ({ event, ...n })) },
+      harness: { rules: f.rules.size ? [...f.rules].map(([at, scope]) => ({ path: at, scope })) : p.rules ?? [], skills: byUse(f.skills), servers: byUse(f.servers), tools: byUse(f.tools), checks: { ...f.checks }, files: { changed, read: used.length - changed }, hooks: [...f.hooks].map(([event, n]) => ({ event, ...n })) },
     };
   }
 

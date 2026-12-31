@@ -81,6 +81,12 @@ test('changed files stand before files that were only read, and each group start
   assert.deepEqual(by('main').files.map((f) => path.posix.basename(f.path)), ['new.ts', 'old.ts', 'b.png', 'a.png']);
 });
 
+test('the number of files is right, also when the list has no room for all of them', async (t) => {
+  const uses = Array.from({ length: 45 }, (_, i) => call(50 - i, `f${i}`, i < 42 ? 'Edit' : 'Read', { file_path: `/work/${i}.ts` }));
+  const { by } = await look(t, [{ id: 'main', pid: RUNS, status: 'busy', records: [user(60, 'One'), ...uses, call(1, 'again', 'Read', { file_path: '/work/3.ts' })] }]);
+  assert.deepEqual([by('main').files.length, by('main').harness.files], [40, { changed: 42, read: 3 }]);
+});
+
 test('commands that still run are counted while the agent waits', async (t) => {
   const { by } = await look(t, [{ id: 'main', pid: RUNS, records: [user(60, 'One'), call(50, 'a', 'Bash', { command: 'npm run dev', description: 'Start the app' }), result(49, 'a', { backgroundTaskId: 'x' }), says(40, 'It runs')] }]);
   assert.deepEqual([by('main').status, by('main').waits, by('main').now], ['idle', 1, undefined]);
