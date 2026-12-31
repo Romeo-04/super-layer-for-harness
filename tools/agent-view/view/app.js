@@ -44,7 +44,7 @@ function drawList(now, still) {
   const rows = order(), keyOf = (r) => r.a?.id ?? `fold-${r.fold}`, list = $('#list');
   glide(list, still, () => sync(list, rows, keyOf, (r) => r.a
     ? h('li', { class: r.sub ? 'agent sub' : 'agent' }, h('button', { type: 'button', onclick: (e) => pick(r.a.id, e) }, h('canvas', { class: 'tile', 'aria-hidden': 'true' }), h('span', { class: 'who' }, h('span', { class: 'name' }), h('span', { class: 'state' }), !r.sub && h('span', { class: 'project' }))))
-    : h('li', { class: r.fold === 'closed' ? 'group all' : 'group' }, h('button', { type: 'button', onclick: () => { opened.has(r.fold) ? opened.delete(r.fold) : opened.add(r.fold); drawList(nowIs()); } }, icon('more', 16), h('span'))), (e, r) => {
+    : h('li', { class: r.fold === 'closed' ? 'group all' : 'group' }, h('button', { type: 'button', onclick: (e) => { opened.has(r.fold) ? opened.delete(r.fold) : opened.add(r.fold); drawList(nowIs(), !e.detail); } }, icon('more', 16), h('span'))), (e, r) => {
     const b = e.firstChild;
     if (!r.a) { put(b.lastChild, r.text); b.setAttribute('aria-expanded', r.open); return; }
     const p = paintOf(r.a), on = r.a.id === chosen, over = r.a.status === 'closed' || r.a.status === 'done';
