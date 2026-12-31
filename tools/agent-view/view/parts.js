@@ -38,7 +38,7 @@ export const put = (e, text) => { if (e.textContent !== text) e.textContent = te
 export const base = (p) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
 export const short = (p, cwd) => { const a = p.replaceAll('\\', '/'), c = (cwd ?? '').replaceAll('\\', '/'); return c && a.toLowerCase().startsWith(c.toLowerCase() + '/') ? a.slice(c.length + 1) : a.split('/').slice(-2).join('/'); };
 export const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
-export const span = (ms) => { const n = Math.max(0, Math.round(ms / 1000)); return n < 60 ? `${n} s` : n < 3600 ? `${Math.floor(n / 60)} min` : n < 86400 ? `${Math.floor(n / 3600)} h ${Math.floor(n % 3600 / 60)} min` : many(Math.floor(n / 86400), 'day'); };
+export const span = (ms) => { const n = Math.max(0, Math.round(ms / 1000)); return n < 60 ? `${n} s` : n < 3600 ? `${Math.floor(n / 60)} min` : n < 86400 ? `${Math.floor(n / 3600)} h${n % 3600 < 60 ? '' : ` ${Math.floor(n % 3600 / 60)} min`}` : many(Math.floor(n / 86400), 'day'); };
 // How long a step took. Two steps that were ticked off together say nothing about the second one.
 export const took = (s) => s.startedAt && s.doneAt - s.startedAt >= 1000 ? span(s.doneAt - s.startedAt) : '';
 export const brief = (s, n) => s.length > n ? `${s.slice(0, n).replace(/[\s,.;:]+\S*$/, '')}…` : s;

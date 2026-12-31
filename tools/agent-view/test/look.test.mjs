@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAINTS, contrast, doneWall, todoWall, todoInk, softOn, painter, paintOf } from '../view/paint.js';
+import { span } from '../view/parts.js';
 import { GLYPHS, RIBBON, TALL, WIDE, place, reach, widthOf } from '../view/line.js';
 
 test('contrast agrees with the published examples', () => {
@@ -50,4 +51,8 @@ test('a number is written in order, and is whole at the end', () => {
   assert.deepEqual(reach(three, 1), [1, 1]);
   assert.ok(widthOf('12') < widthOf('20'), 'a 1 takes less room');
   assert.equal(place('12', {}).strokes.length, 3);
+});
+
+test('a time says no more than it needs', () => {
+  assert.deepEqual([4e3, 90e3, 3600e3, 18000e3, 18060e3, 2 * 86400e3].map(span), ['4 s', '1 min', '1 h', '5 h', '5 h 1 min', '2 days']);
 });
