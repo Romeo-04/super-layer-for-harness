@@ -53,6 +53,18 @@ test('a session that ended is not read again at every look, also when nothing wa
   assert.deepEqual(await again(), []);
 });
 
+test('a chat starts with its first message, not when the program was opened', async (t) => {
+  const { by } = await look(t, [{ id: 'one', pid: RUNS, records: [user(1500, 'Fix the tides'), says(1400, 'Done.')] }]); // the register says: opened an hour ago
+  assert.equal(by('one').started, NOW - 1500e3);
+});
+
+test('while only the end of a long chat is read, it starts when the program was opened', async (t) => {
+  const { read, by } = await look(t, [{ id: 'long', pid: RUNS, records: [user(1500, 'Fix the tides'), { type: 'pad', text: '.'.repeat(4.2e6) }, call(60, 'a', 'Read', { file_path: '/work/tides.csv' })] }]);
+  assert.equal(by('long').started, NOW - 3600e3);
+  let now; for (let n = 0; n < 100 && now !== NOW - 1500e3; n++) { await new Promise((r) => setTimeout(r, 20)); now = (await read()).agents[0].started; } // the rest is read behind it
+  assert.equal(now, NOW - 1500e3);
+});
+
 test('an agent counts its work from the moment it became busy, also before its message is in the transcript', async (t) => {
   const records = [user(900, 'One'), says(600, 'Done')], of = async (since) => (await look(t, [{ id: 'main', pid: RUNS, status: 'busy', statusUpdatedAt: NOW - since * 1e3, records }])).agents[0].spans.map((s) => s.map((x) => Math.round((NOW - x) / 1e3)));
   assert.deepEqual(await of(4), [[900, 600], [4, 4]]);

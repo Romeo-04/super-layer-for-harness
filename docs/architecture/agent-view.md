@@ -222,8 +222,8 @@ stateDiagram-v2
   closed --> idle: you open the session again
 ```
 
-Notice: no state is stored. `session()` (`read/agents.mjs:102`) works it out anew at every reading, and
-`helpersOf()` (`read/agents.mjs:118`) does it for the helpers. They look at the register, the last
+Notice: no state is stored. `session()` (`read/agents.mjs:103`) works it out anew at every reading, and
+`helpersOf()` (`read/agents.mjs:119`) does it for the helpers. They look at the register, the last
 line of the transcript and the time since it grew. So a change that nobody saw does no harm.
 
 A helper is not in the register. It is `done` when its last line is an answer, or when Claude Code marks
@@ -257,12 +257,12 @@ failing test of step 2 is written, so the agent ticks that step: in `.progress/d
 |---|---|---|---|---|
 | 1 | Claude Code | The `Edit` of the agent | Changes the plan. Adds two lines to the transcript: the call (751 bytes) and its result (415 bytes) | The transcript grows from 2,197 to 3,363 bytes |
 | 2 | `agent-view.mjs:31` `round()` | Its timer, at most one second later | Calls `read()` and waits | `{ at, agents }` |
-| 3 | `read/agents.mjs:126` `read()` | Nothing. It looks at every session | `registered()` finds the session in the register, with a process that lives. Calls `session()` for it | One agent, `working` |
+| 3 | `read/agents.mjs:127` `read()` | Nothing. It looks at every session | `registered()` finds the session in the register, with a process that lives. Calls `session()` for it | One agent, `working` |
 | 4 | `read/transcript.mjs:20` `follow()` | The path of the transcript | It knows 2,197 bytes and sees 3,363. `readOn()` reads the 1,166 new ones and hands each whole line to `take()` | `f`: all that is known of this session |
 | 5 | `read/transcript.mjs:128` `began()` | Line 1: `Edit`, the path, the new text | `describe()` turns it into `{ kind: "guide", label: "Updating its plan" }`. The path is a plan, so a mark waits for the result | `f.open` holds the action `a3` |
 | 6 | `read/transcript.mjs:170` `finished()` | Line 2: the result of `a3`, no error | Ends the action. The mark calls `stamp()`, which notes step 2 as done and step 3 as begun at the time of the edit | `f.open` is empty, `f.steps` has two new times |
 | 7 | `read/plan.mjs:105` `read()` | The path of the plan | The file is newer than the one it knows, so `parsePlan()` reads it again | Step 2: `now` → `done`. Step 3: `todo` → `now` |
-| 8 | `read/agents.mjs:86` `timed()` | The plan and `f` | Gives each step its times and counts what was done in it | Step 2: 104 seconds, `acts: 2`, `failed: 1` |
+| 8 | `read/agents.mjs:87` `timed()` | The plan and `f` | Gives each step its times and counts what was done in it | Step 2: 104 seconds, `acts: 2`, `failed: 1` |
 | 9 | `agent-view.mjs:25` `send()` | The agent as text | The text differs from the one this page got last | One message of 1,926 bytes |
 | 10 | `view/app.js:143` `onmessage` | The message | Keeps the agent in `known`. Then `take()`, `draw()`, `change()` | A call of `update()` |
 | 11 | `view/plan.js:369` `update()` | The agent, and `"move"` | `settle()`: the painted 2 flies apart (`explode()`), its band closes, the band of step 3 opens, and `show()` in `board.js` writes a 3 | You see step 3, about a second after the edit at the latest |
@@ -279,7 +279,7 @@ Underneath:
   painted line is drawn once per frame by `clock()` (`view/motion.js:16`), until it stands.
 
 When a hop fails: a transcript that cannot be read leaves out its agent for this round
-(`read/agents.mjs:133`), and the next round tries again. When the whole round fails, the page keeps the
+(`read/agents.mjs:134`), and the next round tries again. When the whole round fails, the page keeps the
 last state (`agent-view.mjs:35`). A plan that is read while it is half written shows fewer steps for one
 second. Nothing stays half done, because nothing is written.
 
@@ -308,7 +308,8 @@ beside it: at most three processes for a busy project every six seconds.
 - **The transcript is not a promised format.** A new version of Claude Code can change it. `take()`
   passes over every record that it does not know. Tested with version 2.1.358.
 - **The first look reads only the last 4 MB.** The whole file follows in the background, one file at a
-  time. `f.cut` is true until then, and the counts of a long session can jump once.
+  time. `f.cut` is true until then, and the counts of a long session can jump once. So can its start: from
+  the moment at which the program was opened to the first message.
 - **The first answer is not the whole one.** It holds only the agents that are open now (`part: true`),
   because the others can take seconds. The page shows it only when it shows nobody yet and the agent in
   its address is in it (`enough()`, `view/parts.js:55`). Without that rule, a closed agent would lose its

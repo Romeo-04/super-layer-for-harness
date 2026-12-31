@@ -68,8 +68,9 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
       hold: (status === 'working' && /^(Edit|Write|NotebookEdit)$/.test(open?.tool) && now - open.t > 15e3) || undefined,
       waits: live ? [...f.behind.values()].filter((a) => a.kind !== 'delegate').length || undefined : undefined,
       touch: f.touch, files: used.sort((a, b) => !!b.edits - !!a.edits || b.last - a.last).slice(0, 40).map((x) => ({ ...x, ...inGit(p, x.path) })),
-      // since: it is busy again, and the message that did it is not in the transcript yet.
-      spans: [...f.spans, ...(working && !f.turn && since > (f.spans.at(-1)?.[1] ?? 0) ? [[since, since]] : [])].filter((s) => now - s[1] < recent), started: Math.min(f.first ?? now, started ?? now), last: f.last,
+      // since: it is busy again, and the message that did it is not in the transcript yet. A chat starts with its first
+      // message. started, the moment at which the program was opened, helps only while just the end of a long file is read.
+      spans: [...f.spans, ...(working && !f.turn && since > (f.spans.at(-1)?.[1] ?? 0) ? [[since, since]] : [])].filter((s) => now - s[1] < recent), started: f.first && !f.cut ? f.first : Math.min(f.first ?? now, started ?? now), last: f.last,
       harness: { rules: f.rules.size ? [...f.rules].map(([at, scope]) => ({ path: at, scope })) : p.rules ?? [], skills: byUse(f.skills), servers: byUse(f.servers), tools: byUse(f.tools), checks: { ...f.checks }, files: { changed, read: used.length - changed }, hooks: [...f.hooks].map(([event, n]) => ({ event, ...n })) },
     };
   }
