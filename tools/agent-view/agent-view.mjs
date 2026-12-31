@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { watcher } from './read/agents.mjs';
 
-const PAGE = ['view.css', 'app.js', 'board.js', 'demo.js', 'harness.js', 'line.js', 'motion.js', 'paint.js', 'parts.js', 'plan.js', 'side.js', 'words.js'];
+const PAGE = ['view.css', 'app.js', 'board.js', 'demo.js', 'harness.js', 'line.js', 'map.js', 'motion.js', 'paint.js', 'parts.js', 'plan.js', 'side.js', 'words.js'];
 const TYPE = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
 const HEADERS = {
   'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Agent-View': '1',

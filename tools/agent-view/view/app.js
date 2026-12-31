@@ -3,12 +3,13 @@ import { tile } from './board.js';
 import { paintOf } from './paint.js';
 import { CSS, calm, glide } from './motion.js';
 import { STATUS, h, icon, isLive, many, put, say, span, sync } from './parts.js';
+import { map } from './map.js';
 import { stage } from './plan.js';
 import { side } from './side.js';
 
 const $ = (s) => document.querySelector(s), asked = new URLSearchParams(location.search), fixed = asked.get('at');
-// all: one view for every agent. Without it, each agent gets a view of its own.
-const VIEWS = { plan: { name: 'Plan', make: stage } };
+// all: one view for every agent. Without it, each agent gets a view of its own. wide: it takes the place of the panel too.
+const VIEWS = { plan: { name: 'Plan', make: stage }, map: { name: 'Map', make: map, wide: true } };
 let state = null, chosen = '', view = 'plan', shown = null, offset = 0, lost = false;
 const opened = new Set(); // groups of finished agents that stand open in the list
 
@@ -60,7 +61,7 @@ function pick(id, event) {
   chosen = id; writeAddress();
   if (!event?.detail) return draw();
   const row = event.currentTarget.getBoundingClientRect(), box = $('#main').getBoundingClientRect();
-  draw(innerWidth < 860 ? 'inset(0 0 100% 0)' : `inset(${Math.max(0, row.top - box.top)}px 100% ${Math.max(0, box.bottom - row.bottom)}px 0)`);
+  draw(innerWidth < 860 ? 'top' : `inset(${Math.max(0, row.top - box.top)}px 100% ${Math.max(0, box.bottom - row.bottom)}px 0)`);
 }
 function turn(next, event) {
   if (next === view) return;
@@ -69,25 +70,41 @@ function turn(next, event) {
 }
 const panel = side($('#side'));
 
-// from: the shape that a new view opens from. how: 'still' puts everything in its place at once.
+// One view makes room for the next one, which opens over it. Only a wide view that leaves is pulled away itself: the plan
+// and the panel already stand under it, so one edge uncovers both. The old view keeps its size and its place on the screen.
+let wipes = 0;
+function pin({ style }, { left, top, width, height }) { Object.assign(style, { position: 'absolute', inset: '0 auto auto 0', width: `${width}px`, height: `${height}px` }); return { left, top }; }
+function wipe(old, next, was, from, away) {
+  const main = $('#main'), to = main.getBoundingClientRect(), mine = ++wipes, tall = next.el.offsetHeight;
+  const frames = away ? [getComputedStyle(old.el).clipPath.replace('none', 'inset(0 0 0 0)'), 'inset(0 0 0 100%)']
+    : from === 'top' ? [`inset(0 0 ${tall}px 0)`, `inset(0 0 ${Math.max(0, tall - innerHeight + to.top)}px 0)`] : [from, 'inset(0 0 0 0)']; // a small screen shows only the top part
+  Object.assign(old.el.style, { left: `${was.left - to.left}px`, top: `${was.top - to.top}px`, zIndex: away ? 2 : '' });
+  main.dataset.wipe = away ? 'away' : 'open';
+  const over = () => { old.close(); if (mine === wipes) delete main.dataset.wipe; };
+  (away ? old : next).el.animate(frames.map((clipPath) => ({ clipPath })), { duration: 380, easing: CSS.out }).finished.then(over, over);
+}
+
+// from: the shape that a new view opens from, or 'top'. how: 'still' puts everything in its place at once.
 function draw(from, how) {
   const now = nowIs(), a = state.agents.find((x) => x.id === chosen) ?? order().find((r) => r.a)?.a;
   if (a && a.id !== chosen) { chosen = a.id; writeAddress(); }
+  const { make, all, wide = false } = VIEWS[view], key = all ? view : `${view} ${a?.id}`, old = shown?.key !== key && shown?.s, was = old && pin(old.el, old.el.getBoundingClientRect()), page = document.body, wasWide = page.hasAttribute('data-wide');
+  page.dataset.view = view; page.toggleAttribute('data-wide', wide); $('#side').inert = wide;
   drawTally(); drawViews(); drawList(now);
-  document.body.dataset.view = view;
   if (!a) return empty();
-  const { make, all } = VIEWS[view], key = all ? view : `${view} ${a.id}`, other = panel.shows !== a.id;
+  const other = panel.shows !== a.id;
   if (shown?.key !== key) {
-    const old = shown, next = make({ pick, begin: fixed != null || (old && !from) ? 'still' : 'first', quick: !!old });
+    const main = $('#main'), next = make({ pick, begin: fixed != null || (old && !from) ? 'still' : 'first', quick: !!old });
     shown = { key, s: next };
-    if (!old) $('#main').replaceChildren();
-    $('#main').append(next.el);
+    if (!old) main.replaceChildren();
+    main.append(next.el);
+    if (old && main.getBoundingClientRect().top < 0) main.scrollIntoView(); // a new view begins at its top
     next.update(a, state.agents, now, how);
-    if (old && from && !calm()) next.el.animate([{ clipPath: from }, { clipPath: 'inset(0 0 0 0)' }], { duration: 380, easing: CSS.out }).finished.then(() => old.s.close(), () => old.s.close());
-    else old?.s.close();
+    if (old && from && !calm()) wipe(old, next, was, from, wasWide && !wide && innerWidth >= 1200); else old && old.close();
   } else shown.s.update(a, state.agents, now, how);
   panel.update(a, now, other || how === 'still');
-  if (other && innerWidth < 860) $('#list [aria-current]')?.closest('li').scrollIntoView({ inline: 'center', block: 'nearest', behavior: from && !calm() ? 'smooth' : 'instant' });
+  const list = $('#list'), row = other && innerWidth < 860 && $('#list [aria-current]')?.closest('li');
+  if (row) list.scrollTo({ left: row.offsetLeft - (list.clientWidth - row.offsetWidth) / 2, behavior: from && !calm() ? 'smooth' : 'instant' });
 }
 function empty() {
   if (state.part) return; // the first answer holds only the agents that are open; the rest follows at once

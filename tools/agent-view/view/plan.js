@@ -312,16 +312,13 @@ export function stage({ pick, begin = 'first', quick = false }) {
   const visit = (i, key) => { looking = i; settle(key ? 'still' : 'move'); root.focus?.({ preventScroll: true }); };
   const again = () => settle('still');
   dark.addEventListener('change', again);
-  const size = new ResizeObserver(([e]) => {
-    const w = Math.round(e.contentRect.width), tall = innerWidth < 860 ? 0 : Math.round(e.contentRect.height), first = !W;
-    if (w === W && tall === H) return;
-    W = w; H = tall; settle(first ? begin : 'still');
-  });
+  const fitIn = () => { const w = root.clientWidth, tall = innerWidth < 860 ? 0 : root.clientHeight, first = !W; if (w === W && tall === H) return; W = w; H = tall; settle(first ? begin : 'still'); };
+  const size = new ResizeObserver(fitIn);
   size.observe(root);
 
   return {
     el: root,
-    update(next, agents, at, how = 'move') { const first = !agent; agent = next; helpers = agents.filter((k) => k.parent === next.id && isLive(k)); now = at; if (W) settle(first ? begin : how); },
+    update(next, agents, at, how = 'move') { agent = next; helpers = agents.filter((k) => k.parent === next.id && isLive(k)); now = at; W ? settle(how) : fitIn(); },
     tick(at) { now = at; const b = model && bands.get(model.open === 'solo' || model.open === 'end' ? model.open : `s${model.open}`); if (b?.open) { fillHead(bands.get('head')); b.open.words.fill(words(model), W < 560); } },
     close() { size.disconnect(); dark.removeEventListener('change', again); root.remove(); },
   };

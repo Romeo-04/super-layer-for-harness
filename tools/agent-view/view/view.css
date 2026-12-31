@@ -15,10 +15,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
 ::selection { background: var(--ink-1); color: var(--page); }
-.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.unseen { position: absolute; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 body { display: grid; grid-template-columns: 264px minmax(0, 1fr) 344px; height: 100dvh; }
-main { position: relative; overflow: hidden; background: var(--well); }
+main { position: relative; overflow: hidden; } main:empty, .none { background: var(--well); }
+.agents { grid-area: 1 / 1; } main { grid-area: 1 / 2; } .side { grid-area: 1 / 3; }
+/* A wide view also covers the panel. The panel stays under it, so that a wipe uncovers the plan and the panel at once. */
+@media (min-width: 1200px) { [data-wide] main { grid-column: 2 / 4; z-index: 1; } } @media (max-width: 1199px) { [data-wide] .side { display: none; } }
+main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: visible; z-index: 1; }
 
 /* The agents */
 .agents { overflow: hidden auto; padding: 20px 0 24px; scrollbar-width: thin; }
@@ -99,6 +103,52 @@ main { position: relative; overflow: hidden; background: var(--well); }
 .badge[data-busy] .ring { opacity: 1; animation: turn 1.1s linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
 
+/* The map: what the agent was told, the agent, what it uses. Fills lie under the line, words above it, the badge on top. */
+.map { --text: 24px; }
+.map .sheet { display: grid; grid-template-rows: auto minmax(520px, 1fr); background: var(--deep); }
+.parts { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(240px, 0.85fr) minmax(380px, 1.7fr) minmax(280px, 1fr); }
+.parts .line { z-index: 1; } .parts .badge { z-index: 3; }
+.told, .uses { display: grid; } /* each row is as tall as its words, and all share the room that is left */
+.field { position: relative; min-width: 0; padding: 12px 20px 12px 72px; background: var(--wall); color: var(--ink); transition: color 160ms var(--out); }
+.told .field { padding: 20px 24px 16px; }
+.field[data-on] { color: var(--on-hot); transition: color 90ms linear 150ms; } /* when the fill passes the words */
+.field > * { position: relative; z-index: 2; }
+.field > .fill { position: absolute; inset: 0; z-index: 0; background: var(--hot); clip-path: circle(0 at var(--px) var(--py)); transition: clip-path 200ms var(--out); }
+.field[data-on] > .fill { clip-path: circle(145% at var(--px) var(--py)); transition: clip-path 420ms var(--out) 140ms; }
+.field h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 18px; line-height: 24px; font-weight: 700; }
+.spot { position: absolute; left: -54px; top: -2px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--wall); }
+.sum { font-size: 15px; font-weight: 600; }
+.note { font-size: 13px; line-height: 18px; opacity: 0.86; }
+.field .top { margin-top: 8px; font-weight: 700; }
+.field .text { margin-top: 4px; line-height: 21px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
+.bits { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 4px; line-height: 21px; }
+.bits li { display: flex; gap: 6px; min-width: 0; max-width: 100%; }
+.bits .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bits .detail { white-space: nowrap; } .bits [data-key="more"] .name { font-weight: 400; }
+:is([data-part="rules"], [data-part="files"], [data-part="helpers"]) .bits { display: grid; }
+.kid button { display: flex; align-items: center; gap: 8px; min-height: 34px; max-width: 100%; }
+.kid canvas { flex: none; }
+.steps { display: flex; gap: 3px; height: 15px; margin-top: 10px; }
+.steps i { flex: 0 1 24px; box-shadow: inset 0 0 0 1.5px currentColor; opacity: 0.6; }
+.steps [data-state="done"] { background: linear-gradient(var(--s0) 33.3%, var(--s1) 33.3% 66.6%, var(--s2) 66.6%); box-shadow: none; opacity: 1; }
+.steps [data-state="now"] { background: var(--hot); box-shadow: none; opacity: 1; } [data-on] .steps [data-state="now"] { background: var(--on-hot); }
+.self { position: relative; min-width: 0; padding: 28px calc(var(--line) + 36px) calc(var(--loop) + 52px) calc(var(--line) + 44px); background: var(--wall); color: var(--ink); }
+.self .words { position: relative; left: 0; top: 0; z-index: 2; }
+.ways { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 14px; font-size: 13px; line-height: 20px; }
+.heart { position: absolute; z-index: 2; display: grid; justify-items: center; transform: translate(-50%, -50%); font-size: 15px; white-space: nowrap; }
+.heart b { font-weight: 400; } .heart strong { font-size: 24px; line-height: 28px; } .heart[data-size="small"] span span { display: none; } .heart[data-size="small"] { font-size: 13px; line-height: 18px; } .heart[data-size="small"] strong { font-size: 15px; line-height: 20px; }
+.map:not([data-stacked]) .in { grid-template-columns: repeat(2, auto); justify-content: start; column-gap: 24px; } .map .in > :is(.parent, h1, .about) { grid-column: 1 / -1; }
+/* A low window: the parts keep their numbers and drop the line that explains them. */
+[data-low] .uses .field { padding-block: 8px; } [data-low] :is(.uses, [data-part="rules"]) .note { display: none; }
+[data-low] .told .field { padding-block: 14px 10px; } [data-low] .field .text { -webkit-line-clamp: 2; }
+/* One column: the line runs down at the left, and the parts it can use are stations on it. */
+.map[data-stacked] { --text: 104px; } .map[data-stacked][data-narrow] { --text: 68px; }
+[data-stacked] .parts { grid-template-columns: minmax(0, 1fr); }
+[data-stacked] .field, [data-stacked] .told .field { padding: 14px 20px 14px var(--text); }
+[data-stacked] .spot { left: calc(2px + var(--line) / 2 - var(--text)); }
+[data-stacked] .self { padding: 20px 20px calc(var(--loop) - var(--line) / 2 + 96px) var(--text); }
+[data-stacked] .ways { position: absolute; left: calc(var(--loop) + 36px); right: 16px; bottom: calc(var(--loop) / 2 + 46px); display: grid; margin: 0; }
+
 /* The panel. The code sits on the agent's dark wall; the file in use fills with its colour; what it did are stops on its line. */
 .side { overflow: hidden auto; display: grid; align-content: start; scrollbar-width: thin; }
 .side section { position: relative; padding: 20px 24px 8px; }
@@ -123,7 +173,7 @@ main { position: relative; overflow: hidden; background: var(--well); }
 .feed [data-state="running"] .did { font-weight: 600; } .feed [data-state="running"] .stop { background: var(--hot); color: var(--on-hot); }
 .notes { padding-bottom: 32px; } .notes li { padding: 6px 0; overflow-wrap: anywhere; } .notes li + li { border-top: 1px solid var(--rule); }
 @media (prefers-color-scheme: dark) { .feed::before { background: linear-gradient(90deg, var(--b0) 33.3%, var(--b1) 33.3% 66.6%, var(--b2) 66.6%); } }
-.none { padding: 64px 40px; } .none h2 { font-size: 32px; line-height: 36px; }
+.none { min-height: 100%; padding: 64px 40px; } .none h2 { font-size: 32px; line-height: 36px; }
 
 .lost { position: fixed; inset: auto 0 0; z-index: 10; padding: 14px 20px; font-weight: 600; background: var(--ink-1); color: var(--page); transform: translateY(100%); visibility: hidden; transition: transform 160ms var(--out), visibility 0s 160ms; }
 .lost[data-on] { transform: none; visibility: visible; transition: transform 260ms var(--out); }

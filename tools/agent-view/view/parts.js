@@ -11,6 +11,8 @@ const PATHS = {
   change: 'M10.5 2.5l3 3L5.5 13.5l-3.5.5.5-3.5zM9 4l3 3', check: 'M6 2h4M7 2v4L3 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1L9 6V2M5 10h6',
   run: 'M3 4l4 4-4 4M8.5 12.5H13', delegate: 'M4 2v7a2 2 0 0 0 2 2h7M10 8l3 3-3 3M4 5h5', guide: 'M3 13V4a2 2 0 0 1 2-2h8v9H5a2 2 0 0 0 0 4h8v-4',
   ask: 'M2.5 3h11v8H8l-3 3v-3H2.5z', tick: 'M3.5 8.5l3 3 6-7', think: 'M3.5 8h.01M8 8h.01M12.5 8h.01', stop: 'M8 3.5v5.5M8 12.5h.01', wait: 'M5.5 3.5v9M10.5 3.5v9', back: 'M13 8H3M7 4L3 8l4 4', more: 'M4 6l4 4 4-4', closed: 'M4.5 4.5h7v7h-7z',
+  tools: 'M13.4 4.6a3.4 3.4 0 0 1-4.5 4.2L4.6 13.1A1.15 1.15 0 0 1 3 11.5l4.2-4.4a3.4 3.4 0 0 1 4.2-4.5L9.5 4.5l2 2z', files: 'M4 2h5l3 3v9H4zM9 2v3h3',
+  servers: 'M6 2v3M10 2v3M4 5h8v2a4 4 0 0 1-8 0zM8 11v3', hooks: 'M10.5 5v5a3.5 3.5 0 0 1-7 0V8l2 2M10.5 5a1.4 1.4 0 1 0-.01 0',
 };
 const NS = 'http://www.w3.org/2000/svg';
 export function icon(name, size = 16) {
