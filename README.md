@@ -30,6 +30,7 @@ file.
 | `AUTHORITY.md` | Who decides: what an agent does alone, what it asks first, what it never does. Covers email, design and progress checks too. |
 | `templates/orchestrator-prompt.md` | Paste into the tool that coordinates. It makes that tool follow `WORKFLOW.md`. |
 | `templates/brief.md` | The brief you give one implementing agent. |
+| `templates/progress.md` | The progress file that one agent keeps: its goal, its steps and its notes. |
 | `templates/reviewer.md` | The brief for a fresh-eyes review. |
 | `templates/scout.md` | The brief for read-only search. |
 | `templates/pr-body.md` | The pull request body. |

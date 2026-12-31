@@ -1,5 +1,6 @@
 // What the page says about one tool call, and what it reads in a progress file.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { test } from 'node:test';
 import { describe } from '../read/action.mjs';
@@ -57,6 +58,11 @@ test('a progress file with checkboxes gives the goal, the issue, the steps and t
   const p = parsePlan('# Seats\n\nGoal: Nobody **loses** a seat.\nIssue: #42 Two people hold one seat\nNow: Locking\n\n## Plan\n- [x] Read `lock.ts`\n  - [x] and its test\n- [>] Lock the seat\n- [!] Ask for a review\n- [ ] Ship it\n\n## Checks\n- [ ] not a step\n\n## Log\n- 2026-03-01: Three places book a seat\n');
   assert.deepEqual(p.steps.map((s) => [s.state, s.text]), [['done', 'Read lock.ts'], ['now', 'Lock the seat'], ['blocked', 'Ask for a review'], ['todo', 'Ship it']]);
   assert.deepEqual([p.title, p.goal, p.issue, p.log], ['Seats', 'Nobody loses a seat.', { number: '42', title: 'Two people hold one seat' }, ['2026-03-01: Three places book a seat']]);
+});
+
+test('the template of the kit is a plan with every kind of step', () => {
+  const p = parsePlan(readFileSync(new URL('../../../templates/progress.md', import.meta.url), 'utf8').split(/^---$/m)[1].replace('{N}', '42'));
+  assert.deepEqual([p.steps.map((s) => s.state), p.issue.number, p.log.length, !!p.title, !!p.goal], [['done', 'now', 'blocked', 'todo'], '42', 1, true, true]);
 });
 
 test('without a mark, the current step is the first one that is not done', () => {
