@@ -1,0 +1,49 @@
+// The look has rules that a machine can check: readable paint, and a line that never folds over itself.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PAINTS, contrast, doneWall, todoWall, todoInk, softOn, painter, paintOf } from '../view/paint.js';
+import { GLYPHS, RIBBON, TALL, WIDE, place, reach, widthOf } from '../view/line.js';
+
+test('contrast agrees with the published examples', () => {
+  assert.equal(contrast('#000000', '#FFFFFF'), 21);
+  assert.equal(contrast('#777777', '#FFFFFF').toFixed(2), '4.48');
+});
+
+for (const p of PAINTS) test(`${p.name}: text reads on every wall`, () => {
+  const pairs = [[p.hot, p.ink], [p.hot, softOn(p.hot, p.ink)], [p.deep, '#FFFFFF'], [p.ask.wall, p.ask.ink], [p.ask.wall, softOn(p.ask.wall, p.ask.ink)]];
+  for (const n of [1, 3, 7, 19]) for (let i = 0; i < n; i++) {
+    pairs.push([doneWall(p, i, n), '#FFFFFF']);
+    for (const dark of [false, true]) pairs.push([todoWall(p, i, n, dark), todoInk(p, dark)]);
+  }
+  for (const [wall, ink] of pairs) assert.ok(contrast(wall, ink) >= 4.5, `${ink} on ${wall} is ${contrast(wall, ink).toFixed(2)}`);
+});
+
+for (const name of Object.keys(GLYPHS)) test(`the line for "${name}" stays smooth and inside its box`, () => {
+  const g = place(name, { step: 0.5 });
+  for (const s of g.strokes) {
+    assert.ok(s.length > 20);
+    for (let i = 1; i < s.points.length; i++) {
+      const a = s.points[i - 1], b = s.points[i], turn = Math.acos(Math.min(1, a.nx * b.nx + a.ny * b.ny));
+      assert.ok(turn < 0.51 / (RIBBON / 2) + 1e-3, `turns too sharply at ${b.x.toFixed()},${b.y.toFixed()}`);
+      if (b.x > 0) assert.ok(b.x < WIDE + 24 && b.y > -1 && b.y < TALL + 1, `leaves the box at ${b.x.toFixed()},${b.y.toFixed()}`);
+    }
+  }
+});
+
+test('agents side by side never share a paint while there are enough', () => {
+  const give = painter(), list = give(Array.from({ length: PAINTS.length }, (_, i) => ({ id: `agent-${i}` })));
+  assert.equal(new Set(list.map((a) => paintOf(a).name)).size, PAINTS.length);
+  assert.equal(paintOf(list[0]).name, 'vermilion', 'one agent alone gets the first paint');
+  const [again] = give([{ id: 'agent-3' }, { id: 'late' }]);
+  assert.equal(again.paint, 3, 'an agent keeps its paint');
+});
+
+test('a number is written in order, and is whole at the end', () => {
+  const three = place('3', {}).strokes;
+  assert.deepEqual(reach(three, 0), [0, 0]);
+  const [lower, upper] = reach(three, 0.5);
+  assert.ok(lower > 0 && upper === 0, 'the upper bowl waits for the lower one');
+  assert.deepEqual(reach(three, 1), [1, 1]);
+  assert.ok(widthOf('12') < widthOf('20'), 'a 1 takes less room');
+  assert.equal(place('12', {}).strokes.length, 3);
+});
