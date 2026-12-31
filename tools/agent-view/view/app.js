@@ -4,6 +4,7 @@ import { lineOf, paintOf } from './paint.js';
 import { CSS, calm, glide } from './motion.js';
 import { STATUS, dress, enough, h, icon, isLive, many, put, say, span, sync } from './parts.js';
 import { map } from './map.js';
+import { nobody } from './nobody.js';
 import { stage } from './plan.js';
 import { side } from './side.js';
 import { timeline } from './time.js';
@@ -98,13 +99,13 @@ function draw(from, how) {
 function change(from, how) {
   const now = nowIs(), a = state.agents.find((x) => x.id === chosen) ?? order().find((r) => r.a)?.a;
   if (a && a.id !== chosen) { chosen = a.id; writeAddress(); }
-  const { make, all, wide = false } = VIEWS[view], key = all ? view : `${view} ${a?.id}`, old = shown?.key !== key && shown?.s, was = old && pin(old.el, old.el.getBoundingClientRect()), page = document.body, wasWide = page.hasAttribute('data-wide');
+  const { make, all, wide = false } = a ? VIEWS[view] : { make: nobody, wide: true }, key = !a ? 'nobody' : all ? view : `${view} ${a.id}`, first = shown?.key === 'nobody' && a && how !== 'still', old = shown?.key !== key && shown?.s, was = old && pin(old.el, old.el.getBoundingClientRect()), page = document.body, wasWide = page.hasAttribute('data-wide');
   page.dataset.view = view; page.toggleAttribute('data-wide', wide); $('#side').inert = wide;
   drawTally(); drawViews(a); drawList(now, how === 'still');
-  if (!a) return empty();
-  const other = panel.shows !== a.id;
+  if (first) from = 'top'; // the first agent comes down over the page without agents. A wide Plan already stands under that page
+  const other = panel.shows !== a?.id;
   if (shown?.key !== key) {
-    const main = $('#main'), next = make({ pick, begin: fixed != null || (old && !from) ? 'still' : 'first', quick: !!old });
+    const main = $('#main'), next = make({ pick, lost: () => lost, begin: fixed != null || (old && !from) ? 'still' : 'first', quick: !!old });
     shown = { key, s: next };
     if (!old) main.replaceChildren();
     main.append(next.el);
@@ -112,13 +113,10 @@ function change(from, how) {
     next.update(a, state.agents, now, how);
     if (old && from && !calm()) wipe(old, next, was, from, wasWide && !wide && innerWidth >= 1200); else old && old.close();
   } else shown.s.update(a, state.agents, now, how);
+  if (!a) return panel.close();
   panel.update(a, now, other || how === 'still');
   const list = $('#list'), row = other && innerWidth < 860 && $('#list [aria-current]')?.closest('li');
   if (row) list.scrollTo({ left: row.offsetLeft - (list.clientWidth - row.offsetWidth) / 2, behavior: from && !calm() ? 'smooth' : 'instant' });
-}
-function empty() {
-  shown?.s.close(); shown = null; panel.close();
-  $('#main').replaceChildren(h('div', { class: 'none' }, h('h2', {}, 'No agent is running'), h('p', {}, 'Start Claude Code in any folder. It shows up here within a few seconds.')));
 }
 
 function drawTally() {
@@ -141,12 +139,12 @@ addEventListener('visibilitychange', () => { if (!document.hidden && state) draw
 // The server sends the order of all agents, and the full text of only those that changed.
 function live() {
   const known = new Map(), events = new EventSource('events'), note = $('#lost');
-  const mark = (gone) => { if (gone === lost) return; lost = gone; note.toggleAttribute('data-on', gone); put(note, gone ? 'The agent view has stopped. Start it again, and this page goes on by itself.' : ''); if (state) drawTally(); };
+  const mark = (gone) => { if (gone === lost) return; lost = gone; note.toggleAttribute('data-on', gone); put(note, gone ? 'The agent view has stopped. Start it again, and this page goes on by itself.' : ''); if (state) { drawTally(); shown?.s.tick(nowIs()); } };
   events.onmessage = ({ data }) => {
     const { at, part, ids, agents } = JSON.parse(data); mark(false);
     agents.forEach((a) => known.set(a.id, a));
     [...known.keys()].filter((id) => !ids.includes(id)).forEach((id) => known.delete(id));
-    if (!part || enough(ids, chosen, shown)) take({ at, agents: ids.map((id) => known.get(id)) });
+    if (!part || enough(ids, chosen, shown && shown.key !== 'nobody')) take({ at, agents: ids.map((id) => known.get(id)) });
   };
   events.onerror = () => mark(true);
 }

@@ -28,7 +28,7 @@ what they are for. Change both together. How the code works is in `docs/architec
 | Token | Light | Dark | Role |
 |---|---|---|---|
 | `--page` | `#FFFFFF` | `#101113` | List, panel, ruler of the Timeline |
-| `--well` | `#F2F3F5` | `#1A1C20` | A place where nothing happens |
+| `--well` | `#F2F3F5` | `#1A1C20` | The ground of the Timeline, and the stage before the first answer |
 | `--ink-1` | `#111111` | `#F2F3F5` | Text. The ground of a chosen button |
 | `--ink-2` | `#5B5F66` | `#A4A9B1` | Second facts: status, project, times |
 | `--rule` | `#E2E4E8` | `#2A2D32` | Hairlines in notes and tables |
@@ -44,7 +44,7 @@ graphite. An agent gets the next free one when it first appears and keeps it in 
 | Part of a paint | Where it stands |
 |---|---|
 | `hot` with `ink` | The step it is on, the part in use, the chosen agent |
-| `deep` with white | The code, the ground of the Map, an agent that is closed |
+| `deep` with white | The code, the ground of the Map, an agent that is closed, the page without agents |
 | `doneWall()` | Finished steps. They run from `deep` towards `hot` |
 | `todoWall()` | Steps to come. They run from `hot` towards the page |
 | `stripes` | The line, outer edge first |
@@ -111,6 +111,7 @@ finger around them, and its table holds the same facts in rows.
 | Pressed | A little smaller while it is held: a button 97 %, a mark 90 to 95 % |
 | Chosen | Filled |
 | Empty, loading, not connected | A sentence, never an empty box |
+| No agent at all | The line comes down, coils up and rests, under the words or beside them, where it can be bigger |
 
 Nothing here is ever disabled, because the page changes nothing.
 
@@ -133,6 +134,7 @@ Nothing here is ever disabled, because the page changes nothing.
 | The line under the tabs | 260 ms | door |
 | Rows that make room | 280 ms. A new row drops in after 80 ms, for 240 ms | out |
 | Another view | 380 ms, uncovered from the side you go to | out |
+| The first agent | 380 ms, uncovered from above. A Plan with the panel beside it: from the left | out |
 | A band or a lane opens or closes | 520 ms | door |
 | Colour floods the new band | 640 ms | out |
 | The line writes its sign | 700 ms | hand |
