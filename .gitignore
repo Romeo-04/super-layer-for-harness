@@ -1,0 +1,7 @@
+# Private. The repository is public, and these are notes for one person.
+learning/LEDGER.md
+.progress/
+
+# Left behind by a run.
+.playwright-mcp/
+__pycache__/
