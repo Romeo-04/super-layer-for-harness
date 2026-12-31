@@ -57,12 +57,12 @@ export function follow(blocks, still, change) {
     if (Math.hypot(x, y) > 0.5) slides.set(e, e.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 280, easing: CSS.out, composite: 'add' }));
   }
 }
-// The rows of a list do the same. New rows drop in.
+// The rows of a list do the same. They make room first, then a new row drops in.
 export function glide(list, still, change) {
   const had = new Set(list.children);
   follow([...had], still, change);
   if (still || calm() || !had.size) return;
-  for (const e of list.children) if (!had.has(e)) e.animate([{ opacity: 0, transform: 'translateY(-12px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: CSS.out });
+  for (const e of list.children) if (!had.has(e)) e.animate([{ opacity: 0, transform: 'translateY(-12px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 80, easing: CSS.out, fill: 'backwards' });
 }
 
 // A finished figure breaks into its own pieces. They fly out from its middle, turn, fall and are gone in about a second.
