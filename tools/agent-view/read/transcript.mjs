@@ -67,7 +67,7 @@ function textOf(line) {
 }
 
 // ---- One record ----------------------------------------------------------------------------------
-export function take(f, r) {
+function take(f, r) {
   switch (r.type) {
     case 'ai-title': f.title = r.aiTitle; return;
     case 'custom-title': f.ownTitle = r.customTitle; return;

@@ -32,7 +32,7 @@ const BROWSER = {
 const LOOKS = /^(get|list|read|search|find|fetch|query|describe)|snapshot|screenshot|console|network|text/;
 
 // "plugin_design_figma" is the server figma of a plugin; "claude_ai_Google_Drive" is a connector of the account.
-export const serverName = (s) => s.startsWith('plugin_') ? s.split('_').slice(2).join(' ') || s : s.replace(/^claude_ai_/, '').replaceAll('_', ' ');
+const serverName = (s) => s.startsWith('plugin_') ? s.split('_').slice(2).join(' ') || s : s.replace(/^claude_ai_/, '').replaceAll('_', ' ');
 
 export function describe(name, input = {}) {
   const act = ([kind, label, target], more) => target ? isOwnPlan(target) ? { kind: 'guide', label: kind === 'change' ? 'Updating its plan' : 'Reading its plan', tool: name } : { kind, label, target: tidy(target), tool: name } : { kind, label, tool: name, ...more };

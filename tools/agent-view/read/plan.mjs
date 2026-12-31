@@ -31,7 +31,7 @@ const TASK = /^\W*Task (\d+)\W+(complete|completed|done|blocked|in progress|star
 export const nameOf = (text) => text.replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 // The step that one line of a progress file speaks about, or nothing.
-export function stepIn(line) {
+function stepIn(line) {
   const box = BOX.exec(line);
   if (box) return { name: nameOf(box[3]), text: box[3], state: STATE[box[2].toLowerCase()], deep: box[1].length };
   const task = TASK.exec(line);

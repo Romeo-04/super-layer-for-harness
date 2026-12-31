@@ -24,7 +24,7 @@ const STORY = [
   [48.2, 3, 'run', 'Push the branch'],
 ];
 const TURNS = [0, 15.2, 28, 34.4, 47.4, 53]; // the story opens in step 3; then when step 4, 5, 6, 7 start, and when all are done
-export const LENGTH = 62;
+const LENGTH = 62;
 const SAYS = [[0, 'The test shows that two people can hold the same seat. A lock on the seat row fixes the cause, not only the calendar.'], [9.2, 'One booking test still fails: the row is read before it is locked. I will read it with the lock.'], [15.2, 'Two bookings for one seat now give one booking and one clear message. Next, the calendar.'], [28, 'The reviewer found no way around the lock. A taken seat now shows as taken for everyone else.'], [34.4, 'All 212 tests pass. The review suggests a slow start, so I need your choice.'], [44.2, 'Thanks. The lock starts on the north ferries only.'], [53, 'The pull request is open. Two people can no longer book the same seat.']];
 
 export function demo(t, now = Date.now()) {

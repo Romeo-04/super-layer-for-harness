@@ -15,7 +15,7 @@ const json = (file) => fs.readFile(file, 'utf8').then(JSON.parse).catch(() => nu
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 
 // Claude Code keeps its files in ~/.claude. Orca gives every account a folder of its own.
-export async function homes() {
+async function homes() {
   const orca = [process.env.APPDATA, path.join(homedir(), 'Library', 'Application Support'), process.env.XDG_CONFIG_HOME ?? path.join(homedir(), '.config')].filter(Boolean).map((d) => path.join(d, 'orca', 'claude-profiles'));
   const profiles = (await Promise.all(orca.map(async (d) => (await list(d)).map((p) => path.join(d, p, 'home'))))).flat();
   return [...new Set([process.env.CLAUDE_CONFIG_DIR, path.join(homedir(), '.claude'), ...profiles])].filter((d) => d && existsSync(d));

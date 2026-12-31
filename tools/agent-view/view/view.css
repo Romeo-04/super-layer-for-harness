@@ -53,7 +53,7 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .group svg { flex: none; height: 18px; transition: transform 160ms var(--out); } .group [aria-expanded="true"] svg { transform: rotate(180deg); }
 
 /* The stage: every band is a full sheet that only slides up and down */
-.stage { position: absolute; inset: 0; isolation: isolate; overflow: hidden auto; scrollbar-width: none; color: #FFFFFF; --ease: var(--door); }
+.stage { position: absolute; inset: 0; isolation: isolate; overflow: hidden auto; scrollbar-width: none; color: #FFFFFF; }
 .sheet { position: relative; min-height: 100%; overflow: hidden; }
 .band { position: absolute; inset: 0; overflow: hidden; background: var(--wall); color: var(--ink); transition: transform 520ms var(--door); }
 .flood { position: absolute; inset: 0; opacity: 0; transition: opacity 200ms var(--out); }

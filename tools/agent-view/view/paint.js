@@ -25,7 +25,7 @@ const unlab = ([L, a, b]) => {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
   return hex([4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map(gam));
 };
-export const mix = (a, b, share) => { const x = lab(a), y = lab(b); return unlab(x.map((v, i) => v + (y[i] - v) * share)); };
+const mix = (a, b, share) => { const x = lab(a), y = lab(b); return unlab(x.map((v, i) => v + (y[i] - v) * share)); };
 export const contrast = (a, b) => { const [x, y] = [a, b].map((h) => { const [r, g, c] = rgb(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * c; }).sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 // Finished steps run from deep towards hot, and stop while white text still reads on them.
