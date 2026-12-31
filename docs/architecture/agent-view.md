@@ -4,7 +4,7 @@ One page that shows every Claude Code agent on this computer while it works: its
 on, what it does now and the code it changes. It exists because the only other way to follow several
 agents is to open each chat and read it.
 
-Status: Matches the code at commit 7a52187
+Status: Matches the code at commit 94ba4a5
 
 The code is in `tools/agent-view/`, and every path below starts there. `AGENT-VIEW.md` says how to use
 the page. `tools/agent-view/DESIGN.md` says how it looks and moves.
