@@ -7,8 +7,8 @@ import { isOwnPlan, isPlan, nameOf, planInCommand, stepIn } from './plan.mjs';
 import { clip, plain, tidy } from './text.mjs';
 
 const FIRST = 4e6, PIECE = 2e6, KEEP = 1500, CODE_LINES = 40;
-const OTHER = /^\{"type":"(?!(?:assistant|user|attachment|ai-title|custom-title|agent-name|pr-link|permission-mode)")/;
-const WANTED = /"type":"(?:assistant|user|ai-title|custom-title|agent-name|pr-link|permission-mode|instructions|hook_[a-z_]+)"/;
+const OTHER = /^\{"type":"(?!(?:assistant|user|attachment|ai-title|custom-title|agent-name|pr-link)")/;
+const WANTED = /"type":"(?:assistant|user|ai-title|custom-title|agent-name|pr-link|instructions|hook_[a-z_]+)"/;
 const SCOPE = { User: 'every project', Project: 'this project', Local: 'this project, only you', AutoMem: 'its memory', Managed: 'your organisation' };
 
 const fresh = (offset) => ({ offset, rest: Buffer.alloc(0), version: 0, open: new Map(), behind: new Map(), acts: [], files: new Map(), skills: new Map(), servers: new Map(), tools: new Map(), hooks: new Map(), rules: new Map(), checks: { ok: 0, failed: 0 }, spans: [], turn: null, steps: new Map() });
@@ -72,7 +72,6 @@ export function take(f, r) {
     case 'ai-title': f.title = r.aiTitle; return;
     case 'custom-title': f.ownTitle = r.customTitle; return;
     case 'agent-name': f.ownTitle ??= r.agentName; return;
-    case 'permission-mode': f.mode = r.permissionMode; return;
     case 'pr-link': if (/^https:\/\//.test(r.prUrl)) f.pr = { number: String(r.prNumber), url: r.prUrl }; return;
     case 'attachment': return attached(f, r.attachment);
     case 'user': case 'assistant': break;
@@ -82,6 +81,7 @@ export function take(f, r) {
   if (!t) return;
   f.first ??= t; f.last = t; f.cwd = r.cwd || f.cwd;
   if (r.gitBranch && r.gitBranch !== 'HEAD') f.branch = r.gitBranch; // "HEAD" is a folder without git, or no branch
+  if (r.permissionMode) f.mode = r.permissionMode; // it stands in each message of the person
   r.type === 'user' ? heard(f, r, t) : said(f, r, t);
 }
 

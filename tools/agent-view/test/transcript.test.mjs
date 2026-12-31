@@ -65,6 +65,12 @@ test('the request is what the person wrote, not what the tools added', async () 
   assert.equal((await read(user(9, '<command-name>/review</command-name><command-args>the seat lock please</command-args>'))).request, '/review the seat lock please');
 });
 
+test('the permission mode is the one that the last message was sent with', async () => {
+  const f = await read(user(90, 'Fix the seats', { permissionMode: 'default' }), user(50, 'Do not ask me each time', { permissionMode: 'acceptEdits' }), call(40, 'a', 'Read', { file_path: '/a' }), result(39, 'a'));
+  assert.equal(f.mode, 'acceptEdits');
+  assert.equal((await read(user(9, 'Hello'))).mode, undefined);
+});
+
 test('a turn ends when the agent stops or is stopped', async () => {
   const f = await read(user(100, 'One'), says(90, 'Done'), user(50, 'Two'), call(40, 'a', 'Read', { file_path: '/a' }), result(39, 'a'), user(38, '[Request interrupted by user]'), user(10, 'Three'));
   assert.deepEqual(f.spans.map(([a, b]) => (b - a) / 1e3), [10, 11, 0]);
