@@ -135,6 +135,12 @@ test('a long file is quick at first and whole soon after', async () => {
   const whole = await follow(file); assert.deepEqual([whole.acts.length, whole.request, whole.cut, whole.acts.at(-1).id], [301, 'The first words', undefined, 'last']);
 });
 
+test('the text of a long file does not stay in memory', async () => {
+  const records = Array.from({ length: 900 }, (_, i) => call(900 - i, `a${i}`, 'Read', { file_path: `/work/${i}.ts` })), file = fileWith(lines(records) + '{"type":"us'), f = await follower()(file);
+  assert.deepEqual([f.acts.length, f.rest.toString()], [900, '{"type":"us']);
+  assert.ok(f.rest.buffer.byteLength <= Buffer.poolSize, `${f.rest.buffer.byteLength} bytes are kept for the 11 that are needed`);
+});
+
 test('a file that became shorter is read again from its start', async () => {
   const file = fileWith([user(9, 'One'), call(8, 'a', 'Read', { file_path: '/a' }), result(7, 'a')]), follow = follower(); await follow(file);
   writeFileSync(file, lines([user(5, 'Two')]));

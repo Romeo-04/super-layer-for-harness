@@ -49,7 +49,7 @@ async function readOn(path, f, size) {
         const line = textOf(all.subarray(at, end));
         if (WANTED.test(line)) { let r; try { r = JSON.parse(line); } catch { continue; } take(f, r); }
       }
-      f.offset += bytesRead; f.rest = all.subarray(at); // the last line can be half written
+      f.offset += bytesRead; f.rest = Buffer.from(all.subarray(at)); // the last line can be half written. A copy, or the whole piece would stay in memory
     }
     f.version++;
   } finally { await h.close(); }
