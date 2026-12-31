@@ -9,6 +9,9 @@ Status: Matches the code at commit a6c6ce8
 The code is in `tools/agent-view/`, and every path below starts there. `AGENT-VIEW.md` says how to use
 the page. `tools/agent-view/DESIGN.md` says how it looks and moves.
 
+Run the tests from that folder: `node --test "test/*.test.mjs"`. They open no browser. So look at a
+change to the page yourself, with `?demo`.
+
 ## Where it runs
 
 **Where does each part run, and what crosses from one to the other?**
