@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAINTS, contrast, doneWall, todoWall, todoInk, softOn, painter, paintOf } from '../view/paint.js';
-import { span } from '../view/parts.js';
+import { modelName, span } from '../view/parts.js';
 import { GLYPHS, RIBBON, TALL, WIDE, place, reach, widthOf } from '../view/line.js';
 
 test('contrast agrees with the published examples', () => {
@@ -51,6 +51,11 @@ test('a number is written in order, and is whole at the end', () => {
   assert.deepEqual(reach(three, 1), [1, 1]);
   assert.ok(widthOf('12') < widthOf('20'), 'a 1 takes less room');
   assert.equal(place('12', {}).strokes.length, 3);
+});
+
+test('a model has the name that people use', () => {
+  const names = { 'claude-opus-5-6': 'Opus 5.6', 'claude-opus-5-6[1m]': 'Opus 5.6', 'claude-haiku-5-5-20260401': 'Haiku 5.5', 'claude-fable-6-20270301': 'Fable 6', 'us.anthropic.claude-sonnet-5-6-v1:0': 'Sonnet 5.6', opus: 'Opus' };
+  for (const [id, name] of Object.entries(names)) assert.equal(modelName(id), name);
 });
 
 test('a time says no more than it needs', () => {

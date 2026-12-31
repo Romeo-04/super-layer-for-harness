@@ -44,7 +44,7 @@ export const span = (ms) => { const n = Math.max(0, Math.round(ms / 1000)); retu
 // How long a step took. Two steps that were ticked off together say nothing about the second one.
 export const took = (s) => s.startedAt && s.doneAt - s.startedAt >= 1000 ? span(s.doneAt - s.startedAt) : '';
 export const brief = (s, n) => s.length > n ? `${s.slice(0, n).replace(/[\s,.;:]+\S*$/, '')}…` : s;
-export const modelName = (m) => (m ?? '').replace('claude-', '').replace(/-(\d+)-(\d+).*$/, ' $1.$2').replace(/^./, (c) => c.toUpperCase());
+export const modelName = (m) => (m ?? '').replace(/^.*claude-/, '').replace(/-(\d+)(?:-(\d{1,2})(?!\d))?(?:\W.*)?$/, (_, a, b) => ` ${b ? `${a}.${b}` : a}`).replace(/^./, (c) => c.toUpperCase());
 
 export const STATUS = { working: 'Working', needs: 'Needs your answer', idle: 'Idle', done: 'Finished', closed: 'Closed' };
 export const isLive = (a) => a.status === 'working' || a.status === 'needs';
