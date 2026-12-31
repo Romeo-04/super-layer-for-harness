@@ -49,7 +49,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
 
   function lane(id) {
     const l = { id, size: 0, flags: [], points: [], canvas: h('canvas', { class: 'line', 'aria-hidden': 'true' }), mark: badge(), hair: h('i', { class: 'hair' }), tags: h('div', { class: 'tags', 'aria-hidden': 'true' }), posts: h('div', { class: 'posts' }), call: h('button', { type: 'button', class: 'call' }), words: h('p', { class: 'gist' }) };
-    l.el = h('section', { class: 'lane', onclick: (e) => pick(e.target.closest('[data-agent]')?.dataset.agent ?? id, e) }, l.canvas, l.hair, l.tags, l.posts, l.mark.el, h('div', { class: 'say' }, l.call, l.words));
+    l.el = h('section', { class: 'lane', role: 'group', onclick: (e) => pick(e.target.closest('[data-agent]')?.dataset.agent ?? id, e) }, l.canvas, l.hair, l.tags, l.posts, l.mark.el, h('div', { class: 'say' }, l.call, l.words));
     lanes.set(id, l); return l;
   }
   // Labels that change their place fade out where they were, from the strength they have now.
@@ -132,7 +132,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
         l.under = moving && l.look ? l.under ?? l.look : null; l.look = look; dress(l.el, { '--ink': look.ink, '--on': look.wall, ...(!l.under && { '--wall': look.wall }) });
         if (l.under) { sets[name('tint')] = 0; goes.push([name('tint'), 1, 640, {}, () => { l.under = null; dress(l.el, { '--wall': l.look.wall }); time.set({}); }]); }
       } else if (still && l.under) { l.under = null; dress(l.el, { '--wall': look.wall }); }
-      put(l.call, l.agent.name); put(l.words, gist(l, now, l.open && l.climb.order.length > 0));
+      put(l.call, l.agent.name); l.el.setAttribute('aria-label', l.agent.name); put(l.words, gist(l, now, l.open && l.climb.order.length > 0));
       l.el.toggleAttribute('data-open', l.open); l.el.dataset.lines = l.lines; l.open ? l.call.setAttribute('aria-current', 'true') : l.call.removeAttribute('aria-current');
       l.mark.face(doing(l.agent), l.agent.status === 'working' && !!l.agent.now);
       const next = order[i + 1], seen = moving && !l.fresh ? (next ? at(next, 'top') ?? 0 : v.rest) - at(l, 'top') : 0; // until the next lane has slid over its end
