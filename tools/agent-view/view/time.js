@@ -49,7 +49,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
 
   function lane(id) {
     const l = { id, size: 0, flags: [], points: [], canvas: h('canvas', { class: 'line', 'aria-hidden': 'true' }), mark: badge(), hair: h('i', { class: 'hair' }), tags: h('div', { class: 'tags', 'aria-hidden': 'true' }), posts: h('div', { class: 'posts' }), call: h('button', { type: 'button', class: 'call' }), words: h('p', { class: 'gist' }) };
-    l.el = h('section', { class: 'lane', role: 'group', onclick: (e) => pick(e.target.closest('[data-agent]')?.dataset.agent ?? id, e) }, l.canvas, l.hair, l.tags, l.posts, l.mark.el, h('div', { class: 'say' }, l.call, l.words));
+    l.el = h('section', { class: 'lane', role: 'group', onclick: (e) => { const to = e.target.closest('[data-agent]')?.dataset.agent ?? id; to === agent.id && touched ? point(e) : pick(to, e); } }, l.canvas, l.hair, l.tags, l.posts, l.mark.el, h('div', { class: 'say' }, l.call, l.words));
     lanes.set(id, l); return l;
   }
   // Labels that change their place fade out where they were, from the strength they have now.
@@ -254,17 +254,21 @@ export function timeline({ pick, begin = 'first', quick = false }) {
     soon = () => { timer = null; tip.replaceChildren(...lines.map((s, i) => h(i ? 'span' : 'strong', {}, s))); tip.setAttribute('data-on', ''); seat(x, y); };
     if (atOnce || tip.hasAttribute('data-on')) { clearTimeout(timer); soon(); } else timer ??= setTimeout(() => soon(), 240);
   }
-  sheet.onpointermove = (e) => {
-    const { l, p } = pointIn(e); if (e.pointerType === 'touch' || !l || e.target.closest('.call')) return hush(); // the tip would cover the words under a name
+  // A mouse points as it moves, a finger with a tap on the open lane. Over a name the tip would cover the words under it.
+  function point(e) {
+    const { l, p } = pointIn(e); if (!l || e.target.closest('.call')) return hush();
     const x = e.clientX - root.getBoundingClientRect().left, inside = x >= left && x <= right, t = now - (right - x) / (right - left) * range;
     for (const o of order) o.hair.style.transform = `translateX(${Math.round(x)}px)`;
     root.toggleAttribute('data-hair', inside && !p); if (!p && !inside) return hush();
     const { step, did } = p ? {} : whatAt(l.agent, t, now, range / (right - left) * 5);
-    tell(p ? p.lines : [timeOf(t), step, did].filter(Boolean), e.clientX, e.clientY);
-  };
-  sheet.onpointerleave = hush; root.onpointerdown = (e) => { touched = e.pointerType === 'touch'; }; root.addEventListener('scroll', hush, { passive: true });
-  root.addEventListener('focusin', (e) => { const { p } = pointIn(e); if (!p || !(touched || e.target.matches(':focus-visible'))) return; const b = p.post.getBoundingClientRect(); tell(p.lines, b.right - 8, b.bottom - 8, true); });
-  root.addEventListener('focusout', hush);
+    tell(p ? p.lines : [timeOf(t), step, did].filter(Boolean), e.clientX, e.clientY, touched);
+  }
+  sheet.onpointermove = (e) => { if (e.pointerType !== 'touch') point(e); }; sheet.onpointerleave = hush;
+  root.onpointerdown = (e) => { touched = e.pointerType === 'touch'; if (touched) hush(); };
+  // The mark with the focus tells at its own place, also when the page had to scroll to it.
+  function tellMark() { const { p } = pointIn({ target: document.activeElement }); if (!p) return hush(); const b = p.post.getBoundingClientRect(); tell(p.lines, b.right - 8, b.bottom - 8, true); }
+  root.addEventListener('focusin', (e) => { if (touched || e.target.matches(':focus-visible')) tellMark(); }); root.addEventListener('focusout', hush);
+  const gone = new AbortController(); addEventListener('scroll', () => { document.activeElement.matches('.post:focus-visible') ? tellMark() : hush(); }, { passive: true, capture: true, signal: gone.signal });
   root.onkeydown = (e) => {
     if (e.key === 'Escape') return hush();
     const { l } = pointIn(e), here = e.target.closest('.call, .post'); if (!l || !here || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -279,6 +283,6 @@ export function timeline({ pick, begin = 'first', quick = false }) {
     el: root,
     update(next, agents, at, how = 'move') { agent = next; all = agents; now = at; W ? settle(how) : fitIn(); },
     tick(at) { now = at; settle('move'); },
-    close() { clearTimeout(timer); size.disconnect(); root.remove(); },
+    close() { clearTimeout(timer); gone.abort(); size.disconnect(); root.remove(); },
   };
 }
