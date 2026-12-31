@@ -14,7 +14,7 @@ const edit = (removed, added, more) => ({ filePath: 'C:\\work\\ferry\\a.ts', str
 test('an action starts with the call and ends with its result', async () => {
   const f = await read(user(60, 'Fix the seats'), call(50, 'a', 'Bash', { command: 'npm test', description: 'Run the tests' }), result(40, 'a', {}, true), call(30, 'b', 'Read', { file_path: '/work/a.ts' }));
   assert.deepEqual(f.acts.map((a) => [a.label, a.ok, a.end - a.t]), [['Run the tests', false, 10e3], ['Reading', undefined, NaN]]);
-  assert.deepEqual([[...f.open.keys()], f.checks, f.request, f.model, f.effort, f.context, f.branch], [['b'], { ok: 0, failed: 1 }, 'Fix the seats', 'claude-opus-5-6', 'high', 1000, 'fix/42-double-booking']);
+  assert.deepEqual([[...f.open.keys()], f.checks, f.request, f.model, f.effort, f.context, f.branch], [['b'], { ok: 0, failed: 1, last: { label: 'Run the tests', ok: false } }, 'Fix the seats', 'claude-opus-5-6', 'high', 1000, 'fix/42-double-booking']);
 });
 
 test('the last change shows its lines in order, with a gap between two places', async () => {

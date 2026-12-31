@@ -31,11 +31,12 @@ test('a sum counts everything, also what the list has no room for', () => {
   assert.deepEqual(texts(hooks), ['After an action 9', 'New thing 3', 'At the start 1']);
 });
 
-test('the last check says how it ended', () => {
-  const said = (act) => contents(agent({ acts: [{ kind: 'read', label: 'Reading', t: 1, end: 2, ok: true }, { kind: 'check', label: 'Run the tests', t: 3, ...act }], harness: { checks: { ok: 1, failed: 0 } } })).checks.text;
-  assert.equal(said({ end: 4, ok: true }), 'Last: Run the tests, passed');
-  assert.equal(said({ end: 4, ok: false }), 'Last: Run the tests, failed');
-  assert.equal(said({}), 'Now: Run the tests');
+test('the last check says how it ended, also when it is older than every action on the page', () => {
+  const read = { kind: 'read', label: 'Reading', t: 1, end: 2, ok: true }, said = (last, ...acts) => contents(agent({ acts: [read, ...acts], harness: { checks: { ok: 3, failed: 1, last } } })).checks.text;
+  assert.equal(said({ label: 'Run the tests', ok: true }), 'Last: Run the tests, passed');
+  assert.equal(said({ label: 'Run the tests', ok: false }), 'Last: Run the tests, failed');
+  assert.equal(said({ label: 'Build', ok: true }, { kind: 'check', label: 'Run the tests', t: 3 }), 'Now: Run the tests');
+  assert.equal(said({ label: 'Build', ok: true }, { kind: 'check', label: 'Run the tests', t: 3, end: 4 }), 'Last: Build, passed', 'a check that was cut off has not passed');
 });
 
 test('the plan part names the step, all done, notes without steps, and no plan', () => {

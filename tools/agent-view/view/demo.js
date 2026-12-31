@@ -41,7 +41,7 @@ export function demo(t, now = Date.now()) {
   // What an agent used: what is known from before the story, plus its actions up to now.
   const kit = (acts, files, { skills, servers, tools, ok = 0, failed = 0, hooks = 0 } = {}) => {
     const add = (had, keyOf) => { const all = { ...had }; for (const a of acts) { const key = keyOf(a); if (key) all[key] = (all[key] ?? 0) + 1; } return all; }, checks = acts.filter((a) => a.kind === 'check' && a.end), good = checks.filter((a) => a.ok !== false).length, changed = files.filter((f) => f.edits).length;
-    return { rules: RULES, skills: add(skills, (a) => a.skill), servers: add(servers, (a) => a.server), tools: add(tools, (a) => a.server ? '' : a.tool), checks: { ok: ok + good, failed: failed + checks.length - good }, files: { changed, read: files.length - changed }, hooks: [{ event: 'SessionStart', runs: 1, failed: 0 }, { event: 'PostToolUse', runs: hooks + acts.filter((a) => a.end).length, failed: 0 }] };
+    return { rules: RULES, skills: add(skills, (a) => a.skill), servers: add(servers, (a) => a.server), tools: add(tools, (a) => a.server ? '' : a.tool), checks: { ok: ok + good, failed: failed + checks.length - good, last: checks.length ? { label: checks.at(-1).label, ok: checks.at(-1).ok !== false } : undefined }, files: { changed, read: files.length - changed }, hooks: [{ event: 'SessionStart', runs: 1, failed: 0 }, { event: 'PostToolUse', runs: hooks + acts.filter((a) => a.end).length, failed: 0 }] };
   };
   // The files of an agent without a list of its own: those that its actions name.
   const touched = (list) => list.filter((a) => a.target).map((a) => ({ path: a.target, reads: a.kind === 'read' ? 1 : 0, edits: a.kind === 'change' ? 1 : 0, last: a.end ?? a.t }));

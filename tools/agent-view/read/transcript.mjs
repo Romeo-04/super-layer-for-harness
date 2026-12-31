@@ -173,7 +173,10 @@ function finished(f, b, result, t) {
   if (b.is_error) { if (act.kind === 'change' && act.target) f.files.get(act.target).edits--; return; }
   changed(f, result, act, t);
 }
-function close(f, act, t, ok) { act.end = t; act.ok = ok; if (act.kind === 'check' && ok != null) f.checks[ok ? 'ok' : 'failed']++; }
+function close(f, act, t, ok) {
+  act.end = t; act.ok = ok;
+  if (act.kind === 'check' && ok != null) { f.checks[ok ? 'ok' : 'failed']++; f.checks.last = { label: act.label, ok }; }
+}
 // A background command or helper came back.
 function ended(f, text, t) {
   const act = f.behind.get(/<tool-use-id>([^<]+)</.exec(text)?.[1]), status = /<status>([^<]+)</.exec(text)?.[1];

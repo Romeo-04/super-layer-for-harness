@@ -51,7 +51,7 @@ function planPart(a) {
 export function contents(a, helpers = []) {
   const { rules, skills, servers, tools, checks, hooks, files } = a.harness;
   const known = summed(Object.entries(skills).map(([k, n]) => [k.split(':').pop(), n])).map(([k]) => k), used = summed(Object.entries(tools)), outside = summed(Object.entries(servers));
-  const proof = a.acts.findLast((x) => x.kind === 'check'), fired = summed(hooks.map((x) => [when(x.event), x.runs])), broke = hooks.reduce((n, x) => n + x.failed, 0);
+  const proof = a.acts.findLast((x) => x.kind === 'check' && !x.end), fired = summed(hooks.map((x) => [when(x.event), x.runs])), broke = hooks.reduce((n, x) => n + x.failed, 0);
   const busy = helpers.filter(isLive), rest = helpers.filter((k) => !isLive(k)).sort((x, y) => y.last - x.last);
   return {
     you: { note: a.status === 'needs' ? 'It waits for your answer' : a.kind === 'sub' ? 'From the agent that sent it' : 'What you asked for', text: a.request, none: a.kind === 'sub' ? 'Its task is not in its file yet' : 'No message yet' },
@@ -59,7 +59,7 @@ export function contents(a, helpers = []) {
     plan: planPart(a),
     tools: { sum: used.length ? many(total(used), 'use') : '', ...some(used, 5, counted), none: 'None used yet' },
     files: { sum: both(files.changed, 'changed', files.read, 'read'), ...some(a.files, 3, (f) => ({ key: f.path, name: base(f.path), detail: f.isNew ? 'new' : f.added || f.removed ? `+${f.added ?? 0} −${f.removed ?? 0}` : '' })), none: 'No file yet' },
-    checks: { sum: both(checks.ok, 'passed', checks.failed, 'failed'), items: [], more: 0, text: proof && (proof.end ? `Last: ${proof.label}, ${proof.ok === false ? 'failed' : 'passed'}` : `Now: ${proof.label}`), none: 'Nothing is checked yet' },
+    checks: { sum: both(checks.ok, 'passed', checks.failed, 'failed'), items: [], more: 0, text: proof ? `Now: ${proof.label}` : checks.last && `Last: ${checks.last.label}, ${checks.last.ok ? 'passed' : 'failed'}`, none: 'Nothing is checked yet' },
     servers: { sum: outside.length ? many(total(outside), 'use') : '', ...some(outside, 4, counted), none: 'None used yet' },
     helpers: { sum: both(busy.length, 'working', rest.length, 'finished'), items: [...busy, ...rest].slice(0, 2), more: Math.max(0, helpers.length - 2), none: 'It works alone' },
     hooks: { sum: hooks.length ? `${many(total(fired), 'run')}${broke ? `, ${broke} failed` : ''}` : '', ...some(fired, 4, counted), none: 'None has run' },
