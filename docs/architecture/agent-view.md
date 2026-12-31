@@ -4,7 +4,7 @@ One page that shows every Claude Code agent on this computer while it works: its
 on, what it does now and the code it changes. It exists because the only other way to follow several
 agents is to open each chat and read it.
 
-Status: Matches the code at commit 27fb792
+Status: Matches the code at commit a6c6ce8
 
 The code is in `tools/agent-view/`, and every path below starts there. `AGENT-VIEW.md` says how to use
 the page. `tools/agent-view/DESIGN.md` says how it looks and moves.
@@ -243,7 +243,7 @@ failing test of step 2 is written, so the agent ticks that step: in `.progress/d
 | 8 | `read/agents.mjs:85` `timed()` | The plan and `f` | Gives each step its times and counts what was done in it | Step 2: 104 seconds, `acts: 2`, `failed: 1` |
 | 9 | `agent-view.mjs:25` `send()` | The agent as text | The text differs from the one this page got last | One message of 1,926 bytes |
 | 10 | `view/app.js:143` `onmessage` | The message | Keeps the agent in `known`. Then `take()`, `draw()`, `change()` | A call of `update()` |
-| 11 | `view/plan.js:366` `update()` | The agent, and `"move"` | `settle()`: the painted 2 flies apart (`explode()`), its band closes, the band of step 3 opens, and `show()` in `board.js` writes a 3 | You see step 3, less than a second after the edit |
+| 11 | `view/plan.js:369` `update()` | The agent, and `"move"` | `settle()`: the painted 2 flies apart (`explode()`), its band closes, the band of step 3 opens, and `show()` in `board.js` writes a 3 | You see step 3, less than a second after the edit |
 
 Underneath:
 
