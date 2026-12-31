@@ -7,14 +7,15 @@ import { CSS, HAND, burst, calm, clock } from './motion.js';
 import { STATUS, allDone, brief, doing, dress, finished, h, headline, icon, isLive, many, put, say, short, standing, stepsOf, took } from './parts.js';
 import { headOf, telling, wordBlock } from './words.js';
 
-const ROW = 44, HELPER = 60, MOST_HELPERS = 4;
+// How tall the rows are. A narrow stage gives a name two lines. A helper's row holds one line more.
+const WIDE = { step: 44, helper: 60 }, NARROW = { step: 56, helper: 76 }, MOST_HELPERS = 4;
 const dark = matchMedia('(prefers-color-scheme: dark)');
 
 // begin: how it first appears, 'first' (its line writes the figure) or 'still'. quick: the line writes faster.
 export function stage({ pick, begin = 'first', quick = false }) {
   const bands = new Map(), gone = new Map(), list = h('ol', { class: 'bands' }), sheet = h('div', { class: 'sheet' }, list), root = h('section', { class: 'stage', 'aria-label': 'Plan' }, sheet), news = h('p', { class: 'unseen', role: 'status' });
   root.append(news);
-  let W = 0, H = 0, agent, helpers = [], now = 0, model, looking = null, openUp = false, openDown = false, seen;
+  let W = 0, H = 0, rows = WIDE, agent, helpers = [], now = 0, model, looking = null, openUp = false, openDown = false, seen;
 
   // ---- What stands where ---------------------------------------------------------------------------
   // The live door: a step, the end band when all steps are done, or a single band when there is no plan.
@@ -27,15 +28,15 @@ export function stage({ pick, begin = 'first', quick = false }) {
   function arrange(m, head, least) {
     const n = m.steps.length, openAt = m.open === 'end' ? n : m.open === 'solo' ? -1 : m.open, liveAt = m.live === 'end' ? n : m.live === 'solo' ? -1 : m.live;
     const above = Math.max(0, openAt), between = Math.max(0, liveAt - openAt), below = Math.max(0, n - 1 - Math.max(openAt, liveAt));
-    const extra = m.helpers.length * HELPER + (m.extra ? ROW : 0);
-    const room = Math.max(2, (H ? Math.floor((H - head - least - extra) / ROW) : 6) - between);
+    const extra = m.helpers.length * rows.helper + (m.extra ? rows.step : 0);
+    const room = Math.max(2, (H ? Math.floor((H - head - least - extra) / rows.step) : 6) - between);
     const most = H ? above : Math.min(above, 1); // on a phone the finished steps share one row, so that the step it is on comes first
     let up = most, down = below;
     if (up + down > room) { up = Math.min(most, Math.max(Math.ceil(room / 2), room - below)); down = Math.min(below, Math.max(1, room - up)); }
     const packUp = up < above ? above - up + 1 : 0, packDown = down < below ? below - down + 1 : 0;
     const spots = [];
     let y = head;
-    const row = (key, z, tall = ROW) => { spots.push({ key, y, z, tall }); y += tall; };
+    const row = (key, z, tall = rows.step) => { spots.push({ key, y, z, tall }); y += tall; };
     const tucked = (key, z) => spots.push({ key, y, z, tall: 0 }); // folded: it lies under the sheet that comes next
     // finished steps, the first ones folded into one row
     if (packUp) {
@@ -45,9 +46,9 @@ export function stage({ pick, begin = 'first', quick = false }) {
     for (let i = packUp; i < above; i++) row(`s${i}`, 10 * i + 10);
     const openSpot = { key: openAt < 0 ? 'solo' : openAt === n ? 'end' : `s${openAt}`, y, z: openAt < 0 ? 10 : 10 * openAt + 10, open: true };
     spots.push(openSpot);
-    const others = (between + (packDown && !openDown ? down : packDown ? below + 1 : down)) * ROW + extra;
+    const others = (between + (packDown && !openDown ? down : packDown ? below + 1 : down)) * rows.step + extra;
     openSpot.tall = Math.max(least, H - y - others); y += openSpot.tall;
-    m.helpers.forEach((k, j) => row(`k-${k.id}`, openSpot.z + 1 + j, HELPER));
+    m.helpers.forEach((k, j) => row(`k-${k.id}`, openSpot.z + 1 + j, rows.helper));
     if (m.extra) row('helpers', openSpot.z + 8);
     for (let i = openAt + 1; i <= liveAt && liveAt > openAt; i++) row(i === n ? 'end' : `s${i}`, 10 * i + 10);
     const first = Math.max(openAt, liveAt) + 1;
@@ -167,15 +168,15 @@ export function stage({ pick, begin = 'first', quick = false }) {
     const was = model, narrow = W < 560, paint = paintOf(agent), night = dark.matches, held = root.contains(document.activeElement) && document.activeElement;
     model = read();
     const m = model, look = lookAt(m), n = m.steps.length, t = words(m), stay = how === 'still' || calm();
-    const left = narrow ? 68 : W >= 1000 ? 136 : 104;
+    const left = narrow ? 68 : W >= 1000 ? 136 : 104; rows = narrow ? NARROW : WIDE;
     root.toggleAttribute('data-narrow', narrow);
-    dress(root, { '--text': `${left}px`, '--deep': paint.deep, '--hot': paint.hot, '--on-hot': paint.ink, '--s0': paint.stripes[0], '--s1': paint.stripes[1], '--s2': paint.stripes[2] });
+    dress(root, { '--text': `${left}px`, '--step': `${rows.step}px`, '--helper': `${rows.helper}px`, '--deep': paint.deep, '--hot': paint.hot, '--on-hot': paint.ink, '--s0': paint.stripes[0], '--s1': paint.stripes[1], '--s2': paint.stripes[2] });
     const head = bands.get('head') ?? headBand();
     fillHead(head);
 
     // The words stand beside the figure, or above it when the open band is taller than it is wide.
     const openKey = m.open === 'solo' || m.open === 'end' ? m.open : `s${m.open}`, b = bands.get(openKey) ?? band(openKey), opening = openUpBand(b, stay);
-    const o = b.open, { words: w } = o, spare = H - head.tall - m.helpers.length * HELPER - Math.min(6, n) * ROW, beside = !narrow && H > 0 && spare < W * 0.95;
+    const o = b.open, { words: w } = o, spare = H - head.tall - m.helpers.length * rows.helper - Math.min(6, n) * rows.step, beside = !narrow && H > 0 && spare < W * 0.95;
     w.el.style.width = `${Math.round(W * (beside ? widthRoom(t.figure, W) : 1) - left - (narrow ? 20 : 24))}px`;
     const fresh = opening || o.key !== `${t.figure}`; o.key = `${t.figure}`;
     const turned = o.wall && o.wall !== look.wall; // the same step, on another wall: it asks something, or goes on
@@ -231,7 +232,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     if (openKey === (m.live === 'solo' || m.live === 'end' ? m.live : `s${m.live}`)) b.el.setAttribute('aria-current', 'step');
     if (b.wallNow !== look.wall) {
       const first = b.wallNow == null || opening; b.wallNow = look.wall;
-      flood(b, look.wall, !stay && how !== 'first', first ? '22px' : `${place.open.tall - 60}px`);
+      flood(b, look.wall, !stay && how !== 'first', first ? `${rows.step / 2}px` : `${place.open.tall - 60}px`);
     }
     if ((opening || turned) && !stay && how !== 'first') w.enter(forward ? 240 : 90);
     o.brush.size(W, Math.max(H, place.open.tall, 720));
@@ -253,7 +254,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
   const cut = () => { clearTimeout(trim); trim = 0; sheet.style.height = `${total}px`; };
   function roll(place, more, stay) {
     const from = root.scrollTop, end = H ? place.total - H : 0, first = more && place.spots.at(-1 - place.spots.at(-1).count);
-    const shift = Math.min(end, first ? first.y - ROW : from) - from;
+    const shift = Math.min(end, first ? first.y - rows.step : from) - from;
     total = place.total;
     if (shift < 0 && !stay) { clearTimeout(trim); trim = setTimeout(cut, 540); } else if (!trim || stay || total > sheet.offsetHeight) cut();
     if (!shift) return 0;
@@ -339,14 +340,14 @@ export function stage({ pick, begin = 'first', quick = false }) {
   // Each helper's line keeps its own lane under the parent's line. The first helper turns off first.
   const forkWide = (line) => Math.max(9, Math.floor(line / 15) * 3), forkX = (j, n, line) => EDGE + line - forkWide(line) / 2 - j * (forkWide(line) + 3) - Math.max(0, (line - n * (forkWide(line) + 3)) / 2);
   function drawFork(b, grow) {
-    const line = parseFloat(root.style.getPropertyValue('--line')), canvas = b.row.querySelector('.fork'), key = `${line} ${b.fork.j} ${b.fork.of} ${b.fork.stripes}`;
-    if (b.drawn === key && fits(canvas, 104, HELPER)) return; b.drawn = key;
-    const ctx = fit(canvas, 104, HELPER), { j, of } = b.fork, lines = [];
+    const line = parseFloat(root.style.getPropertyValue('--line')), tall = rows.helper, canvas = b.row.querySelector('.fork'), key = `${line} ${b.fork.j} ${b.fork.of} ${b.fork.stripes}`;
+    if (b.drawn === key && fits(canvas, 104, tall)) return; b.drawn = key;
+    const ctx = fit(canvas, 104, tall), { j, of } = b.fork, lines = [];
     for (let q = of - 1; q >= j; q--) {
       const x = forkX(q, of, line), k = model.helpers[q];
-      if (k) lines.push([stroke(q === j ? [[x, -2], [x, HELPER / 2, 14], [90, HELPER / 2]] : [[x, -2], [x, HELPER + 2]]), { width: forkWide(line), stripes: paintOf(k).stripes }, q === j]);
+      if (k) lines.push([stroke(q === j ? [[x, -2], [x, tall / 2, 14], [90, tall / 2]] : [[x, -2], [x, tall + 2]]), { width: forkWide(line), stripes: paintOf(k).stripes }, q === j]);
     }
-    const draw = ({ share }) => { if (b.drawn !== key) return; ctx.clearRect(0, 0, 104, HELPER); lines.forEach(([s, look, own]) => ribbon(ctx, s, look, own ? share : 1)); };
+    const draw = ({ share }) => { if (b.drawn !== key) return; ctx.clearRect(0, 0, 104, tall); lines.forEach(([s, look, own]) => ribbon(ctx, s, look, own ? share : 1)); };
     if (!grow) return draw({ share: 1 });
     // A new helper: its line grows out of the line above, and the badge lands on its end.
     const time = clock(draw), at = 'translate(-50%, -50%)';

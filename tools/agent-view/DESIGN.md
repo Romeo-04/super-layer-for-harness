@@ -95,7 +95,7 @@ finger around them, and its table holds the same facts in rows.
 |---|---|---|
 | Agent in the list | `.agent` | Its sign, its name in two lines at most, its status in words. The chosen one fills with `hot` |
 | Band of a step | `.band` | A sheet as tall as the stage. It only slides, and a later one covers the one before |
-| Row of a step | `.row` | 44 px high and one line of text, 60 px for a helper |
+| Row of a step | `.row` | 44 px high and one line of text, 60 px for a helper. On a narrow stage two lines in 56 and 76 px |
 | Word block | `.words` | First the step, then what the agent does now, then its last message |
 | Badge | `.badge` | Rides on the tip of the line. Its icon is the action, and its ring turns while the action runs |
 | Part of the harness | `.field` | Fills with `hot` from the point where the line touches it |
