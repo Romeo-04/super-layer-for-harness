@@ -61,9 +61,9 @@ export function map({ pick, begin = 'first', quick = false }) {
   const self = h('section', { class: 'self', 'aria-label': 'What it does now' }, words.el, ways, heart);
   const parts = h('div', { class: 'parts' }, h('div', { class: 'told' }, told.map((f) => f.el)), self, h('div', { class: 'uses' }, uses.map((f) => f.el)), canvas, mark.el);
   const root = h('section', { class: 'stage map', 'aria-label': 'Map' }, h('div', { class: 'sheet' }, h('div', { class: 'headline' }, head.el), parts), news);
-  let W = 0, H = 0, agent, helpers = [], now = 0, stacked, ctx, geo, made = '', look, under, from, using = '', seen;
+  let W = 0, H = 0, agent, helpers = [], now = 0, stacked, line = 0, q = 0, ctx, geo, shift, made = '', look, under, from, using = '', seen;
   const time = clock(draw), v = time.values;
-  Object.assign(v, { share: 1, out: 0, y: 0, pulse: 1, told: 1, tint: 1 });
+  Object.assign(v, { share: 1, out: 0, part: 0, pulse: 1, told: 1, tint: 1, shift: 1 });
 
   // ---- The words -------------------------------------------------------------------------------------
   function fill(f, c, still) {
@@ -94,12 +94,15 @@ export function map({ pick, begin = 'first', quick = false }) {
     const still = how === 'still' || calm(), first = how === 'first' && !still, paint = paintOf(agent), night = dark.matches, needs = agent.status === 'needs', next = lookOf(agent);
     const act = agent.now ?? (agent.status === 'working' && now - (agent.latest?.end ?? 0) < HOLD ? agent.latest : null), t = centre(act), said = words.title.textContent;
     const part = needs ? 'you' : partOf(act), all = contents(agent, helpers);
+    const had = still || first ? null : heights(); // before anything changes
+    if (shift) setRoom(null);
     stacked = W < 900; root.toggleAttribute('data-stacked', stacked); root.toggleAttribute('data-narrow', W < 560);
     if (still || first) root.classList.add('still');
     head.fill(agent, now);
-    const room = H - head.el.parentNode.offsetHeight, tall = Math.max(520, room), line = (stacked ? (W >= 560 ? 48 : 36) : W >= 1300 ? 60 : W >= 1100 ? 48 : 36) - (!stacked && room < 640 ? 12 : 0);
+    const room = H - head.el.parentNode.offsetHeight, tall = Math.max(520, room);
+    line = (stacked ? (W >= 560 ? 48 : 36) : W >= 1300 ? 60 : W >= 1100 ? 48 : 36) - (!stacked && room < 640 ? 12 : 0);
     root.toggleAttribute('data-low', !stacked && room < 730);
-    const q = stacked ? (W >= 560 ? 80 : 62) : Math.round(within(62, (tall - line - 382) / 2, W >= 1300 ? 150 : 130));
+    q = stacked ? (W >= 560 ? 80 : 62) : Math.round(within(62, (tall - line - 382) / 2, W >= 1300 ? 150 : 130));
     dress(root, { '--deep': paint.deep, '--soft-ink': softOn(paint.deep, '#FFFFFF'), '--line': `${line}px`, '--loop': `${2 * q + line}px`, '--s0': paint.stripes[0], '--s1': paint.stripes[1], '--s2': paint.stripes[2], '--hot': paint.hot, '--on-hot': paint.ink });
     told.forEach((f, i) => dress(f.el, { '--wall': doneWall(paint, i, told.length), '--ink': '#FFFFFF' }));
     uses.forEach((f, i) => dress(f.el, { '--wall': todoWall(paint, i, uses.length, night), '--ink': todoInk(paint, night) }));
@@ -112,7 +115,8 @@ export function map({ pick, begin = 'first', quick = false }) {
     sync(ways, manner(agent), (x) => x, (x) => h('li', {}, x));
     put(model, modelName(agent.model)); put(load, agent.context ? `${Math.round(agent.context / 1e3)}k tokens` : ''); load.parentNode.hidden = !agent.context; heart.dataset.size = q * 2 - line > 150 ? 'big' : 'small';
     mark.face(t.face, agent.status === 'working' && !!agent.now);
-    measure(line, q);
+    makeRoom(had);
+    if (measure()) time.set({});
     tint(next, still || first);
     if (still || first) { void root.offsetHeight; root.classList.remove('still'); }
 
@@ -125,13 +129,13 @@ export function map({ pick, begin = 'first', quick = false }) {
 
   // Which part is in use: its field fills with the agent's colour, and the line reaches into it.
   function aim(part, still, fresh) {
-    const f = fields.find((x) => x.key === part), right = f && uses.includes(f), changed = using !== part;
+    const f = fields.find((x) => x.key === part), to = uses.indexOf(f), changed = using !== part;
     if (still) root.classList.add('still');
     using = part;
     for (const x of fields) { x.el.toggleAttribute('data-on', x === f); x === f ? x.el.setAttribute('aria-current', 'true') : x.el.removeAttribute('aria-current'); }
-    if (still) { void root.offsetHeight; root.classList.remove('still'); return time.set(right ? { out: 1, y: f.at.y } : { out: 0 }); }
-    if (right) {
-      if (v.out < 0.02) time.set({ y: f.at.y }); else if (v.y !== f.at.y) time.go('y', f.at.y, 420, { ease: DOOR });
+    if (still) { void root.offsetHeight; root.classList.remove('still'); return time.set(to < 0 ? { out: 0 } : { out: 1, part: to }); }
+    if (to >= 0) {
+      if (v.out < 0.02) time.set({ part: to }); else time.go('part', to, 420, { ease: DOOR });
       if (v.out !== 1) time.go('out', 1, 460, { ease: HAND });
       else if (fresh && !changed) { v.pulse = 0; time.go('pulse', 1, 620); }
     } else {
@@ -140,12 +144,29 @@ export function map({ pick, begin = 'first', quick = false }) {
     }
   }
 
+  // The boxes of a column share its height. When one has more to say, the others make room: every box goes from the height
+  // it has now to its new one, and the line goes along with them.
+  const boxes = [...fields.map((f) => f.el), self], heights = () => boxes.map((e) => e.getBoundingClientRect().height);
+  function setRoom(tall) {
+    const px = tall?.map((n) => `${n}px`) ?? [];
+    told[0].el.parentNode.style.gridTemplateRows = px.slice(0, 3).join(' '); uses[0].el.parentNode.style.gridTemplateRows = px.slice(3, 9).join(' '); self.style.height = px[9] ?? '';
+  }
+  function makeRoom(had) {
+    const to = had && heights(), same = (a) => a.every((n, i) => Math.abs(n - to[i]) < 0.5);
+    if (!had || same(had)) { shift = null; return; }
+    if (!shift || !same(shift.to)) { shift = { had, to }; time.set({ shift: 0 }); }
+    setRoom(roomNow());
+    time.go('shift', 1, 280).then((done) => { if (done) { shift = null; setRoom(null); } });
+  }
+  const roomNow = () => shift.had.map((n, i) => n + (shift.to[i] - n) * v.shift);
+
   // Where everything stands. The line is laid out again only when something moved.
-  function measure(line, q) {
+  function measure() {
     const box = parts.getBoundingClientRect(), at = (e) => { const r = e.getBoundingClientRect(); return { left: Math.round(r.left - box.left), right: Math.round(r.right - box.left), top: Math.round(r.top - box.top), bottom: Math.round(r.bottom - box.top) }; };
-    for (const f of fields) { f.box = at(f.el); const l = at(f.label); f.at = { x: told.includes(f) ? (stacked ? l.left - 12 : l.right + 14) : stacked ? 16 + line / 2 : f.box.left + 32, y: Math.round((l.top + l.bottom) / 2) }; dress(f.el, { '--px': `${f.at.x - f.box.left}px`, '--py': `${f.at.y - f.box.top}px` }); }
-    const me = at(self), size = { w: Math.round(box.width), tall: Math.round(box.height) }, key = JSON.stringify([size, me, line, q, stacked, fields.map((f) => f.at)]);
-    if (key === made) return; made = key;
+    for (const f of fields) { f.box = at(f.el); const l = at(f.label); f.at = { x: told.includes(f) ? (stacked ? l.left - 12 : l.right + 14) : stacked ? 16 + line / 2 : f.box.left + 32, y: Math.round((l.top + l.bottom) / 2) }; }
+    const me = at(self), size = { w: Math.round(box.width), tall: Math.round(box.height) }, key = JSON.stringify([size, me, line, q, stacked, fields.map((f) => [f.at, f.box])]);
+    if (key === made) return false; made = key;
+    for (const f of fields) dress(f.el, { '--px': `${f.at.x - f.box.left}px`, '--py': `${f.at.y - f.box.top}px` });
     const g = (stacked ? down : across)({ me, told: told.map((f) => f.at), line, q });
     geo = { ...g, me, line, told: g.told.map((s) => ({ ...s, ...trace(s.path) })), body: stroke(g.main) };
     geo.longest = Math.max(...geo.told.map((s) => s.length));
@@ -153,8 +174,7 @@ export function map({ pick, begin = 'first', quick = false }) {
     geo.body.start = geo.longest;
     dress(heart, { left: `${g.heart.x - me.left}px`, top: `${g.heart.y - me.top}px` });
     if (canvas.clientWidth !== size.w || canvas.clientHeight !== size.tall) ctx = fit(canvas, size.w, size.tall);
-    // The part in use can stand somewhere else now.
-    const f = fields.find((x) => x.key === using); time.set(f && uses.includes(f) && v.out ? { y: f.at.y } : {});
+    return true;
   }
 
   // The middle gets another wall: it spreads from the badge, and the line changes its colours with it.
@@ -167,7 +187,8 @@ export function map({ pick, begin = 'first', quick = false }) {
   }
 
   // ---- Drawing ---------------------------------------------------------------------------------------
-  const tailNow = () => trace(geo.tail(v.y));
+  // The end of the line belongs to a part, or is on its way from one to another.
+  const tailNow = () => { const i = Math.floor(v.part), y = uses[i].at.y; return trace(geo.tail(y + (uses[Math.ceil(v.part)].at.y - y) * (v.part - i))); };
   function lengths() { const all = reach([...geo.told, geo.body], v.share); return { strands: all.slice(0, -1), body: all.at(-1) }; }
   function tipNow() {
     const { strands, body } = lengths(), i = geo.told.findIndex((s) => s.length === geo.longest);
@@ -187,10 +208,11 @@ export function map({ pick, begin = 'first', quick = false }) {
   const inside = (b, paintIt) => { ctx.save(); ctx.beginPath(); ctx.rect(b.left, b.top, b.right - b.left, b.bottom - b.top); ctx.clip(); paintIt(); ctx.restore(); };
   function draw() {
     if (!ctx || !geo || !look) return;
+    if (shift) { setRoom(roomNow()); measure(); }
     const { stripes, ask } = paintOf(agent), base = under ?? look;
     ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
-    const boxes = [...told.map((f) => [f.box, f.key === 'you' && using === 'you' ? look.stripes : stripes]), ...uses.map((f) => [f.box, !stacked || f.key === using || dark.matches ? stripes : ask.stripes])];
-    if (stacked || base.stripes !== stripes || look.stripes !== stripes) { boxes.forEach(([b, s]) => inside(b, () => lines(s, null))); inside(geo.me, () => lines(base.stripes, base.wall)); }
+    const walls = [...told.map((f) => [f.box, f.key === 'you' && using === 'you' ? look.stripes : stripes]), ...uses.map((f) => [f.box, !stacked || f.key === using || dark.matches ? stripes : ask.stripes])];
+    if (stacked || base.stripes !== stripes || look.stripes !== stripes) { walls.forEach(([b, s]) => inside(b, () => lines(s, null))); inside(geo.me, () => lines(base.stripes, base.wall)); }
     else lines(stripes, look.wall);
     if (under) inside(geo.me, () => {
       const b = geo.me, far = Math.hypot(Math.max(from.x - b.left, b.right - from.x), Math.max(from.y - b.top, b.bottom - from.y));
