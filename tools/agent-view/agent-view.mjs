@@ -3,6 +3,7 @@
 //   node agent-view.mjs [--open] [--background] [--port 4517] [--home <a Claude Code folder>] [--idle <minutes without a page>]
 // It reads the files that Claude Code already writes. It changes nothing and sends nothing out.
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
@@ -66,13 +67,15 @@ export function viewServer({ read, every = 1000 }) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const has = (name) => process.argv.includes(`--${name}`), given = (name) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
   const port = Number(given('port') ?? 4517), home = given('home'), idle = Number(given('idle') ?? 0) * 60e3, url = `http://127.0.0.1:${port}/`;
+  const wrong = !(Number.isInteger(port) && port > 0 && port < 65536) ? '--port needs a number from 1 to 65535.' : Number.isNaN(idle) ? '--idle needs a number of minutes.' : home && !existsSync(home) ? `There is no folder ${home}.` : '';
   const show = () => { if (!has('open')) return; const [cmd, ...args] = { win32: ['cmd', '/c', 'start', '', url], darwin: ['open', url] }[process.platform] ?? ['xdg-open', url]; spawn(cmd, args, { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => {}).unref(); };
   const say = (text, code = 0) => { console.log(text); process.exitCode = code; }, runs = (more) => { say(`Agent view: ${url}  (made-up agents: ${url}?demo)\n${more}`); show(); };
   // Who answers on this port: this view, another program, or nobody.
   const who = () => fetch(url, { signal: AbortSignal.timeout(2000) }).then((r) => (r.headers.has('X-Agent-View') ? 'view' : 'other'), (e) => (e.name === 'TimeoutError' ? 'other' : null));
   const taken = (by) => (by === 'view' ? runs('It already runs.') : say(`Another program uses port ${port}. Try: node agent-view.mjs --port ${port + 1}`, 1));
 
-  if (has('background')) {
+  if (wrong) say(wrong, 1);
+  else if (has('background')) {
     // A chat ends the programs that it started, and a terminal has to stay open. So a second process serves the page.
     const by = await who(), minutes = given('idle') ?? '10'; if (by) taken(by); else {
       const args = process.argv.slice(2).filter((a) => a !== '--background' && a !== '--open'); let ended = false;

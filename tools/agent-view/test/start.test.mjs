@@ -21,6 +21,11 @@ test('in the background it answers, is found again, and ends when no page is ope
   page.destroy(); await wait(1200); assert.equal(await ask(port), null);
 });
 
+test('a wrong option gets a sentence', async () => {
+  const wrong = { '--port needs a number from 1 to 65535.': ['--port', 'abc'], '--idle needs a number of minutes.': ['--idle', 'soon'], 'There is no folder no/such/folder.': ['--home', 'no/such/folder', '--background'] };
+  await Promise.all(Object.entries(wrong).map(async ([answer, args]) => assert.deepEqual(await start(...args), { code: 1, out: `${answer}\n` }, args[0])));
+});
+
 test('a port that another program uses is not taken for the view', async (t) => {
   const other = http.createServer((_, res) => res.end('hello')); await new Promise((r) => other.listen(0, '127.0.0.1', r)); t.after(() => other.close());
   const { code, out } = await start('--background', '--port', other.address().port);
