@@ -14,13 +14,13 @@ async function served(t, read, every = 20) {
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), nobody = async () => ({ at: 1, agents: [] });
 
-test('the server answers this computer only, and only with its own files', async (t) => {
+test('the server answers this computer only, and only with its own files', { timeout: 5000 }, async (t) => {
   const { get } = await served(t, nobody), page = await get('/');
   assert.deepEqual([page.status, page.headers['cache-control'], page.headers['x-content-type-options']], [200, 'no-store', 'nosniff']);
   assert.match(page.headers['content-security-policy'], /default-src 'none'; script-src 'self'/);
   assert.equal((await get('/app.js')).headers['content-type'], 'text/javascript; charset=utf-8');
   for (const file of readdirSync(new URL('../view/', import.meta.url))) assert.equal((await get(`/${file}`)).status, 200, file);
-  const refused = { 'another name': [403, '/', { Host: 'example.com' }], 'another name for the agents': [403, '/events', { Host: 'example.com' }], 'another site': [403, '/events', { 'Sec-Fetch-Site': 'cross-site' }], 'a file outside the page': [404, '/../agent-view.mjs'], 'an encoded one': [404, '/%2e%2e%2fagent-view.mjs'], 'a write': [405, '/', {}, 'POST'] };
+  const refused = { 'another name': [403, '/', { Host: 'example.com' }], 'another name for the agents': [403, '/events', { Host: 'example.com' }], 'another site': [403, '/events', { 'Sec-Fetch-Site': 'cross-site' }], 'a file outside the page': [404, '/../agent-view.mjs'], 'an encoded one': [404, '/%2e%2e%2fagent-view.mjs'], 'an empty address': [404, '//'], 'an empty address from another name': [403, '//', { Host: 'example.com' }], 'a write': [405, '/', {}, 'POST'] };
   for (const [what, [status, ...ask]] of Object.entries(refused)) assert.equal((await get(...ask)).status, status, what);
 });
 

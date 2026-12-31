@@ -40,9 +40,9 @@ export function viewServer({ read, every = 1000 }) {
   function leave(res) { pages.delete(res); if (pages.size) return; clearTimeout(timer); timer = 0; if (!reading) state = null; }
   const beat = setInterval(() => { for (const [res] of pages) res.write(': still here\n\n'); }, 15e3).unref();
 
-  const server = createServer(async (req, res) => {
+  const server = createServer((req, res) => {
     const reply = (status, text, type = 'text/plain') => res.writeHead(status, { ...HEADERS, 'Content-Type': `${type}; charset=utf-8` }).end(text);
-    const { port } = server.address(), { pathname } = new URL(req.url, 'http://page');
+    const { port } = server.address(), [pathname] = req.url.split('?');
     // Another web site could point its own name at this computer. It then still sends that name.
     if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) return reply(403, 'This page answers only on this computer.');
     if (req.method !== 'GET') return reply(405, 'This page is read-only.');
