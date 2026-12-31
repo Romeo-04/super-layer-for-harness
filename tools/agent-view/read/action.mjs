@@ -2,13 +2,19 @@
 import { isOwnPlan } from './plan.mjs';
 import { clip, tidy } from './text.mjs';
 
-// A check counts only when it is what runs, not when a command merely mentions one.
-const CHECKS = /(^|[;&|(]\s*)((npx|pnpm|yarn|bun|npm|run|uv|python3?|-m|timeout \d+|node|cargo|go|dotnet)\s+)*(--test|test(?! +-)|vitest|jest|pytest|playwright|tsc|eslint|ruff|mypy|build|lint|typecheck|check|\S*ui-check\.mjs)\b/im;
+// A check is what proves the work: tests, types, style, a build. It counts only when it is what runs, not when a command
+// merely names one. A plain word such as "test" needs a program in front of it: alone it is a question of the shell.
+const TOOL = 'vitest|jest|mocha|pytest|unittest|playwright test|tsc|vue-tsc|eslint|biome|ruff|mypy|pyright', PATH = String.raw`(?:"[^"\n]*[\\/]|[^\s"']*[\\/])?`;
+const PROGRAM = String.raw`(?:npx|npm|pnpm|yarn|bunx?|deno|node|tsx|uvx?|poetry|python3?|py|cargo|go|dotnet|make|gradlew?|mvn)(?:\.exe|\.cmd)?"?\s+`, VALUE = '(?:filter|prefix|workspace|cwd|dir|import|env-file|C|F)[ =]';
+const BETWEEN = String.raw`(?:(?:run|exec|task|tsx|next|vite|astro|turbo|nx|manage\.py)\s+|--?${VALUE}\S+\s+|-(?!-?${VALUE})[\w-]*(?:=\S+)?\s+)*`; // each option fits in one way only, or a long command would take for ever
+const CHECK = new RegExp(String.raw`(?:^|[;&|({]\s*)(?:(?:do|then|else|if|!|time|timeout \S+|\w+=\S*)\s+)*${PATH}(?:(?:${TOOL})|${PROGRAM}${BETWEEN}(?:--test|(?:e2e|build(?![\\/])|lint|check|type-?check|vet|clippy|${TOOL})|${PATH}(?:tests?|ui-check\.mjs)))\b`, 'im');
+// Text for a file, and what stands in quotes, is not run. So it cannot begin a command.
+const run = (text) => text.replace(/<<-?\s*(["']?)(\w+)\1(.*)\n[\s\S]*?^\s*\2\s*$/gm, '$3').replace(/@(["'])\r?\n[\s\S]*?^\1@/gm, '').replace(/"[^"]*"|'[^']*'/g, (quoted) => quoted.replace(/[;&|({\n]/g, ','));
 
 // The command itself can hold a secret, so the page gets its description, or else only the name of the program.
 function command({ description, command: text = '' }) {
   const rest = text.replace(/^\s*cd\s+("[^"]*"|'[^']*'|\S+)\s*(&&|;)\s*/, '').trim(), program = rest.split(/\s+/).find((w) => !w.includes('=')) ?? '';
-  return [CHECKS.test(text) ? 'check' : 'run', clip(description, 110) || `Running ${/^[\w./\\:-]{1,60}$/.test(program) ? tidy(program).split('/').pop() : 'a command'}`];
+  return [CHECK.test(run(text)) ? 'check' : 'run', clip(description, 110) || `Running ${/^[\w./\\:-]{1,60}$/.test(program) ? tidy(program).split('/').pop() : 'a command'}`];
 }
 
 const file = (kind, label) => (i) => [kind, label, i.file_path ?? i.notebook_path];

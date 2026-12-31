@@ -36,8 +36,15 @@ test('a command shows its description, or else only the name of the program', ()
 });
 
 test('a check is a command that runs one, not a command that mentions one', () => {
-  for (const command of ['npm test', 'cd app && npx vitest run', 'node --test "test/*.mjs"', 'timeout 60 npm run build', 'python -m pytest -q', 'git status; npx tsc --noEmit']) assert.equal(describe('Bash', { command }).kind, 'check', command);
-  for (const command of ['grep -rn "npm test" docs', 'cat test/a.mjs', 'test -f a && rm a', 'git commit -m "add a test"']) assert.equal(describe('Bash', { command }).kind, 'run', command);
+  for (const command of [
+    'npm test', 'npm test -- seats', 'cd app && npx vitest run', 'node --test "test/*.mjs"', 'timeout 60 npm run build', 'python -m pytest -q', 'git status; npx tsc --noEmit',
+    'CI=1 npm run test:unit', 'pnpm --filter web test', 'go test -v ./...', 'npx next build', '.venv/Scripts/python.exe -m pytest', 'python -I tests/run.py', 'node "C:/my kit/tools/ui-check.mjs" http://localhost',
+    'for f in a b; do node --test test/$f.mjs & done; wait', "cat > a.txt <<'EOF'\nIt isn't ready\nEOF\nnpm test",
+  ]) assert.equal(describe('Bash', { command }).kind, 'check', command);
+  for (const command of [
+    'grep -rn "npm test" docs', 'grep -E "jest|vitest" package.json', 'cat test/a.mjs', 'test -f a && rm a', 'Test-Path C:/work/a', 'git commit -m "add a test"', 'git commit -m "Lock the seat\n\nnpm test passes"',
+    'npm install jest', 'npx playwright install', 'node build/server.js', "p='ui-check.mjs'", "cat > a.txt <<'EOF'\ncheck the seats\nnpm test\nEOF", 'npm run dev',
+  ]) assert.equal(describe('Bash', { command }).kind, 'run', command);
 });
 
 test('tools of a server name the server, and reading is told apart from doing', () => {
