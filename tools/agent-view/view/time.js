@@ -2,7 +2,7 @@
 // that is done, so its height is its progress file. A helper hangs on the line of the agent that started it.
 // Where things stand, and what to say about them, is in lanes.js.
 import { badge } from './board.js';
-import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, helperWords, lanesOf, older, rangeFor, rangeName, riseOf, rootOf, rowsFor, seatsFor, shapeOf, stepWords, timeOf, whatAt } from './lanes.js';
+import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, helperWords, lanesOf, older, rangeFor, rangeName, riseOf, roomFor, rootOf, rowsFor, seatsFor, shapeOf, stepWords, timeOf, whatAt } from './lanes.js';
 import { fit, pointAt, ribbon, stroke, trace, way } from './line.js';
 import { CSS, DOOR, HAND, burst, calm, clock } from './motion.js';
 import { lookOf } from './paint.js';
@@ -197,10 +197,8 @@ export function timeline({ pick, begin = 'first', quick = false }) {
     l.el.style.transform = `translateY(${top}px)`;
     const { low, rises } = blend(l.had, l.goal, mix), end = l.over ? xOf(l.agent.last) : right, on = [];
     let level = low; for (const r of rises) { const x = xOf(r.t); if (x > -line) on.push({ x, from: level, to: level + r.up }); level += r.up; }
-    let x = Math.min(end - 1, Math.max(xOf(l.begun), Math.min(-line, (on[0]?.x ?? 0) - 2.2 * line)));
-    const path = [[x, yOf(on[0]?.from ?? level)]];
-    for (const r of on) { path.push(...bends(r.x, yOf(r.from), yOf(r.to), Math.min(0.9 * line, Math.max(0, r.x - x) / 2))); x = r.x; }
-    path.push([Math.max(end, x), yOf(level)]);
+    const x0 = Math.min(end - 1, Math.max(xOf(l.begun), Math.min(-line, (on[0]?.x ?? 0) - 2.2 * line)));
+    const path = [[x0, yOf(on[0]?.from ?? level)], ...roomFor(on, x0, 0.9 * line).flatMap((c) => bends(c.x, yOf(c.from), yOf(c.to), c.r)), [Math.max(end, on.at(-1)?.x ?? x0), yOf(level)]];
     const whole = stroke(path, 3), far = whole.length * grown, nib = l.tip = pointAt(whole, far), count = grown < 1 ? Math.max(1, Math.floor((whole.points.length - 1) * grown)) : whole.points.length, points = grown < 1 ? [...whole.points.slice(0, count), nib] : whole.points;
     const spans = l.agent.spans?.length ? l.agent.spans : [[l.begun, l.agent.last]], wide = swell(spans.map(([a, b], i) => [xOf(a), l.agent.status === 'working' && i === spans.length - 1 ? Infinity : xOf(b)]), line), widths = points.map((p) => Math.min(wide(p.x), 1.5 * far)); // a short line is a narrow one: it grows out of its badge
     const yAt = (x) => (whole.points.findLast((p) => p.x <= x) ?? whole.points[0]).y;
@@ -215,7 +213,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
     l.mark.at(nib);
     // A label ends where the upper edge of the line comes up to its row.
     // A number that changes its place goes away where it was, and comes back where it belongs.
-    const x0 = path[0][0], shown = mix < 0.7 ? l.old : l.goal, near = l.open ? 40 : 32;
+    const shown = mix < 0.7 ? l.old : l.goal, near = l.open ? 40 : 32;
     const edge = (y) => { const i = points.findIndex((p, j) => p.y - p.ny * widths[j] / 2 < y + 9); return i < 0 ? right - 34 : points[i].x - points[i].nx * widths[i] / 2 - 8; };
     for (const p of l.points) {
       let { x, y } = p, off = false, mute = false, stop, high;

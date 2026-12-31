@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { demo } from '../view/demo.js';
-import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, lanesOf, rangeFor, rangeName, riseOf, rowsFor, seatsFor, shapeOf, stepWords, whatAt } from '../view/lanes.js';
+import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, lanesOf, rangeFor, rangeName, riseOf, roomFor, rowsFor, seatsFor, shapeOf, stepWords, whatAt } from '../view/lanes.js';
 import { pointAt, trace } from '../view/line.js';
 
 const MIN = 60e3, NOW = Date.UTC(2030, 4, 6, 12, 7), ago = (m) => NOW - m * MIN;
@@ -81,6 +81,18 @@ test('a climb ends where the step was done, and is never steeper than straight u
     assert.ok(all.filter((p) => p.x >= 200.5).every((p) => Math.abs(p.y - (400 - high)) < 1e-6) && all.filter((p) => p.x < 119).every((p) => p.y === 400), `${high}`);
   }
   assert.deepEqual(bends(200, 400, 400, 40), []);
+});
+
+test('a line that loses a climb already has its last shape just before the end of the move', () => {
+  const before = { low: 0, rises: [{ t: 60, up: 1 }, { t: 100, up: 1 }, { t: 130, up: 1 }] }, after = { low: 0, rises: [{ t: 60, up: 1 }, { t: 130, up: 2 }] };
+  const at = (share) => { const { low, rises } = blend(before, after, share); let level = low; return roomFor(rises.map((r) => ({ x: r.t, from: level, to: level += r.up })), 0, 25); };
+  const shape = (climbs) => climbs.map((c) => [Math.round(c.x), Math.round(2 * c.r)]);
+  assert.deepEqual(shape(at(0)), [[60, 50], [100, 40], [130, 30]], 'a bend takes the room up to the climb before it');
+  assert.deepEqual(shape(at(0.999)).toSpliced(1, 1), shape(at(1))); assert.deepEqual(shape(at(1)), [[60, 50], [130, 50]]);
+  for (let share = 0; share <= 1; share += 0.05) {
+    const climbs = at(share), line = trace([[0, 300], ...climbs.flatMap((c) => bends(c.x, 300 - c.from * 60, 300 - c.to * 60, c.r)), [200, 300 - climbs.at(-1).to * 60]]), all = Array.from({ length: 200 }, (_, i) => pointAt(line, line.length * i / 199));
+    assert.ok(all.every((p, i) => !i || (p.x >= all[i - 1].x - 1e-6 && p.y <= all[i - 1].y + 1e-6)), `the line never turns back at ${share}`);
+  }
 });
 
 test('the marks of an agent without a plan keep their distance, and stay while time goes on', () => {

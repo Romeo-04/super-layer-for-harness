@@ -85,6 +85,18 @@ export function blend(a, b, share) {
   return { low: a.low + (b.low - a.low) * share, rises: [...up].sort(([s], [t]) => s - t).map(([t, up]) => ({ t, up })) };
 }
 
+// Where each climb ends and how wide its bends are. A bend takes its room from the stretch before it, up to the climb
+// there. Between two states a climb takes only as much of it as it is high, and makes way for the one behind it: so a
+// line that loses a climb ends its move in the shape it then has.
+export function roomFor(climbs, start, most) {
+  const out = climbs.map((c, i) => {
+    let from = Math.max(start, c.x - 2 * most);
+    for (const o of climbs.slice(0, i)) if (o.x > from) from += (o.x - from) * Math.min(1, o.to - o.from);
+    return { ...c, room: from, r: Math.max(0, c.x - from) / 2 };
+  });
+  for (let i = out.length - 2; i >= 0; i--) { const c = out[i], next = out[i + 1]; c.x = Math.min(c.x, next.x - 2 * next.r); c.r = Math.min(c.r, Math.max(0, c.x - c.room) / 2); }
+  return out;
+}
 // The corners of one climb that ends at x: two bends of radius r, and a straight part between them if it is high.
 export function bends(x, from, to, r) {
   const high = Math.abs(from - to), turn = high >= 2 * r ? Math.PI / 2 : Math.acos(1 - high / (2 * r)), half = r * Math.tan(turn / 2) * Math.cos(turn), mid = x - r * Math.sin(turn);
