@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAINTS, contrast, doneWall, todoWall, todoInk, softOn, painter, paintOf } from '../view/paint.js';
 import { modelName, span, sync } from '../view/parts.js';
-import { GLYPHS, RIBBON, TALL, WIDE, fit, fits, place, reach, widthOf } from '../view/line.js';
+import { GLYPHS, RIBBON, TALL, WIDE, fit, fits, place, reach, ribbon, stroke, widthOf } from '../view/line.js';
 
 test('contrast agrees with the published examples', () => {
   assert.equal(contrast('#000000', '#FFFFFF'), 21);
@@ -68,6 +68,15 @@ function madeUpList() {
   const make = (text) => ({ text, dataset: {}, get nextElementSibling() { return rows[rows.indexOf(this) + 1] ?? null; }, remove() { leave(this); } });
   return { rows, make, list: { children: rows, get firstElementChild() { return rows[0] ?? null; }, insertBefore(e, at) { leave(e); rows.splice(at ? rows.indexOf(at) : rows.length, 0, e); } } };
 }
+test('two pieces of the line overlap even on the inside of the tightest bend, or the wall shines through', () => {
+  const arcs = [], ctx = { beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, arc: (x, y, r, from, to) => arcs.push({ r, from, to }) };
+  const width = 45, r = 11 * width / RIBBON, before = width * 1.8; // so the first joint lies in the middle of the bend
+  ribbon(ctx, stroke([[0, 0], [0, before + r, r], [400, before + r]]), { width, stripes: ['#111111', '#222222', '#333333'] });
+  const least = Math.min(...arcs.map((a) => a.r)), [one, two, ...more] = arcs.filter((a) => a.r === least);
+  assert.equal(more.length, 0); assert.ok(two, 'the joint is in the bend');
+  assert.ok(Math.abs(one.to - two.from) * least >= 1, 'at least a pixel on the inner stripe');
+});
+
 test('two notes with the same words stay two rows, and a row that stays is not made again', () => {
   const { rows, make, list } = madeUpList(), show = (...notes) => { sync(list, notes, (x) => x, make); return rows.map((e) => e.text); };
   assert.deepEqual(show('Tests pass', 'Lock added', 'Tests pass'), ['Tests pass', 'Lock added', 'Tests pass']); const before = [...rows];

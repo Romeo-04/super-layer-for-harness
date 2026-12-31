@@ -111,11 +111,15 @@ export function way(ctx, { runs }, from, to, off = 0) {
   }
 }
 
+// A piece begins on the end of the piece before it. The lap is long enough for the inside of a tight bend, where the line
+// is much shorter than in its middle. Without it the wall shines through the joint.
+const LAP = 0.2;
+
 // One piece of the ribbon. At a crossing the wall colour goes down first, a little wider, so it looks like a bridge.
 function piece(ctx, line, from, to, { width, stripes }, wall, last) {
   const third = width / 3, side = line.flip ? -third : third;
   const lay = (off, wide, colour, a = from, b = to) => { way(ctx, line, a, b, off); ctx.lineWidth = wide; ctx.strokeStyle = colour; ctx.stroke(); };
-  if (wall) lay(0, width + Math.max(2, width * 0.13), wall, from + 1, last ? to - 1 : to); // at the end of the line it would show as a thin seam
+  if (wall) lay(0, width + Math.max(2, width * 0.13), wall, from ? from + width * LAP : 1, last ? to - 1 : to); // at the ends of the line it would show as a thin seam
   lay(0, third + 1.5, stripes[1]);
   lay(side, third, stripes[0]);
   lay(-side, third, stripes[2]);
@@ -137,7 +141,7 @@ export function ribbon(ctx, line, look, share = 1, under = []) {
   const over = known.get(line);
   for (let i = 0; i * size < end; i++) {
     if (look.wall) over[i] ??= crosses(line, i * size, Math.min(line.length, (i + 1) * size), look.width, under);
-    piece(ctx, line, Math.max(0, i * size - 1), Math.min(end, (i + 1) * size), look, over[i] && look.wall, (i + 1) * size >= end);
+    piece(ctx, line, Math.max(0, i * size - look.width * LAP), Math.min(end, (i + 1) * size), look, over[i] && look.wall, (i + 1) * size >= end);
   }
 }
 
