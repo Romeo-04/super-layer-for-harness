@@ -36,7 +36,7 @@ export function viewServer({ read, every = 1000 }) {
     reading = false;
     if (!pages.size) { state = null; return; }
     if (state) for (const [res, had] of pages) send(res, had);
-    timer = setTimeout(round, state?.part ? 0 : every);
+    timer = setTimeout(round, part && state ? 0 : every); // the full answer follows at once
   }
   function leave(res) { pages.delete(res); if (pages.size) return; clearTimeout(timer); timer = 0; if (!reading) state = null; }
   const beat = setInterval(() => { for (const [res] of pages) res.write(': still here\n\n'); }, 15e3).unref();

@@ -44,3 +44,9 @@ test('a reading that fails does not stop the view', async (t) => {
   const { listen } = await served(t, async () => { if (++n < 3) throw new Error('busy'); return { at: n, agents: [{ id: 'a' }] }; });
   assert.deepEqual((await (await listen()).until(1))[0].ids, ['a']);
 });
+
+test('after the quick first answer, a reading that fails is not tried again without a pause', async (t) => {
+  let n = 0; t.mock.method(console, 'error', () => {});
+  const { listen } = await served(t, async (only) => { n++; if (!only) throw new Error('busy'); return { at: 1, agents: [] }; }, 100);
+  await (await listen()).until(1); await wait(350); assert.ok(n > 2 && n < 7, `${n} readings`);
+});
