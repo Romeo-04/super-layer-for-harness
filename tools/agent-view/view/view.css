@@ -6,6 +6,7 @@
   --out: cubic-bezier(0.23, 1, 0.32, 1); --door: cubic-bezier(0.77, 0, 0.175, 1);
   font: 400 15px/22px Bahnschrift, "DIN Alternate", system-ui, sans-serif; color: var(--ink-1); background: var(--page);
   -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
+  overflow-wrap: anywhere; /* a name without a space must not push its column wider */
 }
 @media (prefers-color-scheme: dark) { :root { --page: #101113; --ink-1: #F2F3F5; --ink-2: #A4A9B1; --rule: #2A2D32; --well: #1A1C20; --in-bg: #0E3320; --in-ink: #B8F2CB; --out-bg: #45160F; --out-ink: #FFC9BF; --bad: #FF8E7C; } }
 *, *::before, *::after { box-sizing: border-box; }
@@ -92,13 +93,13 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .line { position: absolute; left: 0; top: 0; pointer-events: none; }
 .sparks { position: absolute; left: 0; pointer-events: none; z-index: 9999; }
 .words { position: absolute; left: var(--text); top: 28px; display: grid; gap: 16px; }
-.title { transform-origin: 0 0; font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; letter-spacing: -0.01em; }
+.title { transform-origin: 0 0; font-weight: 700; text-wrap: balance; letter-spacing: -0.01em; }
 .title[data-size="huge"] { font-size: 44px; line-height: 48px; } .title[data-size="big"] { font-size: 32px; line-height: 36px; } .title[data-size="mid"] { font-size: 24px; line-height: 28px; } .title[data-size="low"] { font-size: 18px; line-height: 24px; }
 .now { display: flex; align-items: flex-start; gap: 8px; font-size: 18px; line-height: 24px; font-weight: 600; }
 .now svg { flex: none; height: 24px; }
-.now .what { overflow-wrap: anywhere; } .now .time { font-size: 15px; font-weight: 400; white-space: nowrap; }
+.now .time { font-size: 15px; font-weight: 400; white-space: nowrap; }
 .says { max-width: 62ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
-.items li { padding: 4px 0; overflow-wrap: anywhere; }
+.items li { padding: 4px 0; }
 .options li { font-weight: 600; padding: 8px 0; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
 .of { font-size: 24px; line-height: 28px; font-weight: 700; } .of.ground { position: absolute; left: 0; width: max-content; }
 .badge { position: absolute; left: -25px; top: -25px; width: 50px; height: 50px; }
@@ -125,7 +126,7 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .sum { font-size: 15px; font-weight: 600; }
 .note { font-size: 13px; line-height: 18px; opacity: 0.86; }
 .field .top { margin-top: 8px; font-weight: 700; }
-.field .text { margin-top: 4px; line-height: 20px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
+.field .text { margin-top: 4px; line-height: 20px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .bits { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 4px; line-height: 20px; }
 .bits li { display: flex; gap: 4px; min-width: 0; max-width: 100%; }
 .bits .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -189,26 +190,26 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .side section { position: relative; padding: 20px 24px 8px; }
 .side h2 { font-size: 15px; line-height: 20px; font-weight: 700; margin-bottom: 8px; }
 .side .change { background: var(--deep); color: #FFFFFF; padding-bottom: 20px; }
-.file { display: grid; margin-bottom: 12px; overflow-wrap: anywhere; } .file strong { font-size: 24px; line-height: 28px; } .file span { font-size: 13px; line-height: 18px; opacity: 0.86; }
+.file { display: grid; margin-bottom: 12px; } .file strong { font-size: 24px; line-height: 28px; } .file span { font-size: 13px; line-height: 18px; opacity: 0.86; }
 .code { margin: 0 -24px; font: 13px/20px "Cascadia Mono", Consolas, ui-monospace, monospace; }
 .code div { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; padding: 4px 24px 4px 20px; }
 /* A long line of code goes on in the next row, a little to the right. */
-.code code { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 16px; text-indent: -16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.code code { font: inherit; white-space: pre-wrap; padding-left: 16px; text-indent: -16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .code .gap { height: 8px; padding: 0; } .code .sign { text-align: center; } .code .in { background: var(--in-bg); color: var(--in-ink); } .code .out { background: var(--out-bg); color: var(--out-ink); }
 .rest { font-size: 13px; margin-top: 8px; }
 .files li { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; margin: 0 -24px; padding: 8px 24px; }
 .files li::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--hot); clip-path: inset(0 100% 0 0); transition: clip-path 260ms var(--out); }
 .files [data-now] { color: var(--on-hot); } .files [data-now]::before { clip-path: inset(0 0 0 0); }
-.files .name { overflow-wrap: anywhere; } .files [data-changed] .name { font-weight: 600; } .files .size { font-size: 13px; }
-.files .where { grid-column: 1 / -1; font-size: 13px; line-height: 17px; color: var(--ink-2); overflow-wrap: anywhere; } .files [data-now] .where { color: inherit; }
+.files [data-changed] .name { font-weight: 600; } .files .size { font-size: 13px; }
+.files .where { grid-column: 1 / -1; font-size: 13px; line-height: 17px; color: var(--ink-2); } .files [data-now] .where { color: inherit; }
 .feed { position: relative; }
 .feed::before { content: ""; position: absolute; left: 8px; top: 14px; bottom: 0; width: 9px; background: linear-gradient(90deg, var(--l0) 33.3%, var(--l1) 33.3% 66.6%, var(--l2) 66.6%); }
 .feed li { position: relative; display: grid; grid-template-columns: 25px minmax(0, 1fr) auto; gap: 0 12px; padding: 4px 0; }
 .stop { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--ink-1); color: var(--page); }
-.did { padding-top: 2px; overflow-wrap: anywhere; } .when { font-size: 13px; padding-top: 2px; color: var(--ink-2); }
+.did { padding-top: 2px; } .when { font-size: 13px; padding-top: 2px; color: var(--ink-2); }
 .feed [data-state="failed"] .did { color: var(--bad); font-weight: 600; } .feed [data-state="failed"] .stop { background: var(--bad); }
 .feed [data-state="running"] .did { font-weight: 600; } .feed [data-state="running"] .stop { background: var(--hot); color: var(--on-hot); }
-.notes { padding-bottom: 32px; } .notes li { padding: 8px 0; overflow-wrap: anywhere; } .notes li + li { border-top: 1px solid var(--rule); }
+.notes { padding-bottom: 32px; } .notes li { padding: 8px 0; } .notes li + li { border-top: 1px solid var(--rule); }
 .none { min-height: 100%; padding: 64px 40px; } .none h2 { font-size: 32px; line-height: 36px; }
 
 .lost { position: fixed; inset: auto 0 0; z-index: 10; padding: 16px 20px; font-weight: 600; background: var(--ink-1); color: var(--page); transform: translateY(100%); visibility: hidden; transition: transform 160ms var(--out), visibility 0s 160ms; }
