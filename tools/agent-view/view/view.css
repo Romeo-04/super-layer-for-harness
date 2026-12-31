@@ -199,6 +199,12 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 button.row:active .mark { transform: translate(-50%, -50%) scale(0.9); }
 .agent button:active canvas { transform: scale(0.95); }
 
+/* Less motion: nothing moves or turns. Colours still fade, and a full ring says that an action runs. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-property: color, background-color, opacity !important; }
+  .badge[data-busy] .ring { animation: none; background: var(--ink); }
+}
+
 /* Middle widths: the panel moves under the stage. Small screens: one column, and the page itself scrolls. */
 @media (max-width: 1199px) {
   body { grid-template: "agents main" minmax(560px, 1fr) "agents side" auto / 240px minmax(0, 1fr); height: auto; min-height: 100dvh; }
