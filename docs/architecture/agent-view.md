@@ -4,7 +4,7 @@ One page that shows every Claude Code agent on this computer while it works: its
 on, what it does now and the code it changes. It exists because the only other way to follow several
 agents is to open each chat and read it.
 
-Status: Matches the code at commit 1e1c572
+Status: Matches the code at commit 27fb792
 
 The code is in `tools/agent-view/`, and every path below starts there. `AGENT-VIEW.md` says how to use
 the page. `tools/agent-view/DESIGN.md` says how it looks and moves.
@@ -75,8 +75,9 @@ flowchart LR
   board --> line["line.js<br>shape of the line"]
 ```
 
-Notice: the three views have the same shape, `{ el, update, tick, close }`. So `app.js` does not know
-which one is open. A fourth view is one more line in `VIEWS`, and its file in `PAGE` (`agent-view.mjs:12`).
+Notice: the three views have the same shape, `{ el, update, tick, close }`, and so does `nobody.js`, the
+page without agents. So `app.js` does not know which one is open. A fourth view is one more line in
+`VIEWS`, and its file in `PAGE` (`agent-view.mjs:12`).
 
 Not drawn: `paint.js` (colours), `motion.js` (curves and clocks) and `parts.js` (small elements and
 words), which most of them use; `harness.js`, which only the Map uses; and `demo.js`, the made-up agents.
@@ -241,7 +242,7 @@ failing test of step 2 is written, so the agent ticks that step: in `.progress/d
 | 7 | `read/plan.mjs:105` `read()` | The path of the plan | The file is newer than the one it knows, so `parsePlan()` reads it again | Step 2: `now` → `done`. Step 3: `todo` → `now` |
 | 8 | `read/agents.mjs:85` `timed()` | The plan and `f` | Gives each step its times and counts what was done in it | Step 2: 104 seconds, `acts: 2`, `failed: 1` |
 | 9 | `agent-view.mjs:25` `send()` | The agent as text | The text differs from the one this page got last | One message of 1,926 bytes |
-| 10 | `view/app.js:146` `onmessage` | The message | Keeps the agent in `known`. Then `take()`, `draw()`, `change()` | A call of `update()` |
+| 10 | `view/app.js:143` `onmessage` | The message | Keeps the agent in `known`. Then `take()`, `draw()`, `change()` | A call of `update()` |
 | 11 | `view/plan.js:366` `update()` | The agent, and `"move"` | `settle()`: the painted 2 flies apart (`explode()`), its band closes, the band of step 3 opens, and `show()` in `board.js` writes a 3 | You see step 3, less than a second after the edit |
 
 Underneath:
@@ -275,7 +276,7 @@ beside it: at most three processes for a busy project every six seconds.
   they change the person's settings, they miss the agents that run already, and a mistake in a hook slows
   down every agent.
 - Rejected: a page without a server. A browser cannot read these files or ask Git.
-- Rejected: a framework with a build step. The page is 14 small modules that the browser loads as they
+- Rejected: a framework with a build step. The page is 15 small modules that the browser loads as they
   are, so the kit needs no installation.
 - This would change if Claude Code offers a list of its running agents and their actions. Then
   `transcript.mjs` goes, and the page stays as it is.
@@ -286,6 +287,10 @@ beside it: at most three processes for a busy project every six seconds.
   passes over every record that it does not know. Tested with version 2.1.358.
 - **The first look reads only the last 4 MB.** The whole file follows in the background, one file at a
   time. `f.cut` is true until then, and the counts of a long session can jump once.
+- **The first answer is not the whole one.** It holds only the agents that are open now (`part: true`),
+  because the others can take seconds. The page shows it only when it shows nobody yet and the agent in
+  its address is in it (`enough()`, `view/parts.js:55`). Without that rule, a closed agent would lose its
+  place to an open one after a reload.
 - **`ids` counts even when `agents` is empty.** It is how the page learns that an agent is gone, or that
   the order changed.
 - **Waiting for a permission is a guess.** Claude Code writes it down nowhere. `hold` is true when the
