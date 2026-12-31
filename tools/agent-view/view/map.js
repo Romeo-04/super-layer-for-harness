@@ -3,7 +3,7 @@
 // a loop, and its end reaches into the part that is in use.
 import { badge, light, tile } from './board.js';
 import { TOLD, USES, contents, manner, means, partOf } from './harness.js';
-import { fit, pointAt, ribbon, stroke, trace, way } from './line.js';
+import { fit, pointAt, reach, ribbon, stroke, trace, way } from './line.js';
 import { CSS, DOOR, HAND, calm, clock } from './motion.js';
 import { doneWall, lookOf, paintOf, softOn, todoInk, todoWall } from './paint.js';
 import { STATUS, dress, h, headline, icon, isLive, modelName, put, span, sync } from './parts.js';
@@ -149,6 +149,8 @@ export function map({ pick, begin = 'first', quick = false }) {
     const g = (stacked ? down : across)({ me, told: told.map((f) => f.at), line, q });
     geo = { ...g, me, line, told: g.told.map((s) => ({ ...s, ...trace(s.path) })), body: stroke(g.main) };
     geo.longest = Math.max(...geo.told.map((s) => s.length));
+    for (const s of geo.told) s.start = geo.longest - s.length; // all strands arrive at the same time, and then the line goes on
+    geo.body.start = geo.longest;
     dress(heart, { left: `${g.heart.x - me.left}px`, top: `${g.heart.y - me.top}px` });
     if (canvas.clientWidth !== size.w || canvas.clientHeight !== size.tall) ctx = fit(canvas, size.w, size.tall);
     // The part in use can stand somewhere else now.
@@ -166,10 +168,7 @@ export function map({ pick, begin = 'first', quick = false }) {
 
   // ---- Drawing ---------------------------------------------------------------------------------------
   const tailNow = () => trace(geo.tail(v.y));
-  function lengths() {
-    const whole = geo.longest + geo.body.length, d = v.share * whole;
-    return { strands: geo.told.map((s) => within(0, (d - geo.longest + s.length) / s.length, 1)), body: within(0, (d - geo.longest) / geo.body.length, 1) };
-  }
+  function lengths() { const all = reach([...geo.told, geo.body], v.share); return { strands: all.slice(0, -1), body: all.at(-1) }; }
   function tipNow() {
     const { strands, body } = lengths(), i = geo.told.findIndex((s) => s.length === geo.longest);
     if (!body) return pointAt(geo.told[i], geo.told[i].length * strands[i]);
