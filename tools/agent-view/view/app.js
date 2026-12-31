@@ -1,8 +1,8 @@
 // The page: it takes the state of all agents, keeps the choice in the address, and feeds the list, the view and the panel.
-import { fit, place, reach, widthOf, write } from './line.js';
+import { tile } from './board.js';
 import { paintOf } from './paint.js';
-import { CSS, HAND, calm, clock, glide } from './motion.js';
-import { STATUS, figure, h, icon, isLive, many, put, say, span, sync } from './parts.js';
+import { CSS, calm, glide } from './motion.js';
+import { STATUS, h, icon, isLive, many, put, say, span, sync } from './parts.js';
 import { stage } from './plan.js';
 import { side } from './side.js';
 
@@ -30,17 +30,6 @@ function order() {
   return [...mains.filter((m) => few || m.status !== 'closed').flatMap(rows), ...(few ? [] : group('closed', closed, 'closed agent', rows))];
 }
 
-function tile(canvas, a, w, tall) {
-  const fig = figure(a), paint = paintOf(a), look = a.status === 'needs' ? paint.ask : { stripes: paint.stripes, wall: a.status === 'closed' || a.status === 'done' ? paint.deep : paint.hot }, key = `${fig} ${look.wall}`;
-  if (canvas.dataset.drawn === key) return;
-  const first = !canvas.dataset.drawn; canvas.dataset.drawn = key; canvas.style.background = look.wall;
-  const ctx = fit(canvas, w, tall), room = widthOf(fig) + 21, scale = Math.min((tall - 8) / 140, (w - 6) / room), x = (w - room * scale) / 2 + 10.5 * scale, y = (tall - 140 * scale) / 2 + 10.5 * scale;
-  const picture = place(fig, { x, y, scale, step: 0.6 });
-  if (first || calm()) return write(ctx, picture, look);
-  // The figure changed: its line writes the new one, small, so the eye catches it in the list too.
-  const time = clock((v) => { if (canvas.dataset.drawn !== key) return; ctx.clearRect(0, 0, w, tall); write(ctx, picture, look, reach(picture.strokes, v.share)); });
-  time.set({ share: 0 }); time.go('share', 1, 620, { ease: HAND });
-}
 function stateLine(a, now) {
   if (a.status === 'needs') return STATUS.needs;
   if (a.status === 'working') return a.hold ? 'May need your permission' : say(a.now) || 'Thinking';

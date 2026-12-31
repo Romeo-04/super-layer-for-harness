@@ -2,7 +2,8 @@
 // writes one figure. A round badge rides on its tip and shows what the agent is doing.
 import { RIBBON, fit, place, pointAt, reach, ribbon, stroke, tip, way, widthOf, write } from './line.js';
 import { DOOR, HAND, EVEN, OUT, calm, clock } from './motion.js';
-import { h, icon } from './parts.js';
+import { paintOf } from './paint.js';
+import { figure as figureOf, h, icon } from './parts.js';
 
 export const EDGE = 16; // the line's left edge, in every band
 const FOOT = 28;        // space under the figure and to its right
@@ -111,4 +112,16 @@ export function board() {
     // Where the badge is, and how wide the line is.
     tip() { return picture && { ...tip(...nib(picture, reach(picture.strokes, v.share))), wide: picture.width }; },
   };
+}
+
+// An agent's figure on a small tile. When the figure changes, its line writes the new one, so the eye catches it in a list too.
+export function tile(canvas, a, w, tall) {
+  const fig = figureOf(a), paint = paintOf(a), look = a.status === 'needs' ? paint.ask : { stripes: paint.stripes, wall: a.status === 'closed' || a.status === 'done' ? paint.deep : paint.hot }, key = `${fig} ${look.wall}`;
+  if (canvas.dataset.drawn === key) return;
+  const first = !canvas.dataset.drawn; canvas.dataset.drawn = key; canvas.style.background = look.wall;
+  const ctx = fit(canvas, w, tall), room = widthOf(fig) + 21, scale = Math.min((tall - 8) / 140, (w - 6) / room), x = (w - room * scale) / 2 + 10.5 * scale, y = (tall - 140 * scale) / 2 + 10.5 * scale;
+  const picture = place(fig, { x, y, scale, step: 0.6 });
+  if (first || calm()) return write(ctx, picture, look);
+  const time = clock((v) => { if (canvas.dataset.drawn !== key) return; ctx.clearRect(0, 0, w, tall); write(ctx, picture, look, reach(picture.strokes, v.share)); });
+  time.set({ share: 0 }); time.go('share', 1, 620, { ease: HAND });
 }

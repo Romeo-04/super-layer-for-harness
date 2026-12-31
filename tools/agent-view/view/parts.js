@@ -5,6 +5,7 @@ export const h = (tag, props = {}, ...kids) => {
   e.append(...kids.flat(9).filter((x) => x != null && x !== false && x !== '').map((x) => x.nodeType ? x : String(x)));
   return e;
 };
+export const dress = (e, vars) => { for (const [k, v] of Object.entries(vars)) e.style.setProperty(k, v); return e; };
 const PATHS = {
   read: 'M2 3.5h4.5A1.5 1.5 0 0 1 8 5v8a1.5 1.5 0 0 0-1.5-1.5H2zM14 3.5H9.5A1.5 1.5 0 0 0 8 5v8a1.5 1.5 0 0 1 1.5-1.5H14z',
   change: 'M10.5 2.5l3 3L5.5 13.5l-3.5.5.5-3.5zM9 4l3 3', check: 'M6 2h4M7 2v4L3 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1L9 6V2M5 10h6',
