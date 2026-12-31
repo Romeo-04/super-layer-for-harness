@@ -229,6 +229,17 @@ A helper is not in the register. It is `done` when its last line is an answer, o
 it as finished. It is `closed` when it was stopped, when its agent is closed, or when it has written
 nothing for 10 minutes (an hour while an action is open).
 
+### What counts as work
+
+The page tells how long an agent has worked, and draws its waits thin. `read/transcript.mjs` collects the
+stretches of work in `f.spans`:
+
+| Line in the transcript | What it means |
+|---|---|
+| A message, from you or from another agent, or the news that a task in the background has ended | Work begins |
+| A command such as `/exit`, or the summary of a shortened chat | Nothing |
+| Words that end the turn, or `[Request interrupted …]` | Work ends |
+
 ## Trace of one real request
 
 A made-up agent works on "Fix issue 42: two people can hold the same seat". Its plan has four steps. The
@@ -242,8 +253,8 @@ failing test of step 2 is written, so the agent ticks that step: in `.progress/d
 | 2 | `agent-view.mjs:31` `round()` | Its timer, at most one second later | Calls `read()` and waits | `{ at, agents }` |
 | 3 | `read/agents.mjs:123` `read()` | Nothing. It looks at every session | `registered()` finds the session in the register, with a process that lives. Calls `session()` for it | One agent, `working` |
 | 4 | `read/transcript.mjs:20` `follow()` | The path of the transcript | It knows 2,197 bytes and sees 3,363. `readOn()` reads the 1,166 new ones and hands each whole line to `take()` | `f`: all that is known of this session |
-| 5 | `read/transcript.mjs:126` `began()` | Line 1: `Edit`, the path, the new text | `describe()` turns it into `{ kind: "guide", label: "Updating its plan" }`. The path is a plan, so a mark waits for the result | `f.open` holds the action `a3` |
-| 6 | `read/transcript.mjs:168` `finished()` | Line 2: the result of `a3`, no error | Ends the action. The mark calls `stamp()`, which notes step 2 as done and step 3 as begun at the time of the edit | `f.open` is empty, `f.steps` has two new times |
+| 5 | `read/transcript.mjs:127` `began()` | Line 1: `Edit`, the path, the new text | `describe()` turns it into `{ kind: "guide", label: "Updating its plan" }`. The path is a plan, so a mark waits for the result | `f.open` holds the action `a3` |
+| 6 | `read/transcript.mjs:169` `finished()` | Line 2: the result of `a3`, no error | Ends the action. The mark calls `stamp()`, which notes step 2 as done and step 3 as begun at the time of the edit | `f.open` is empty, `f.steps` has two new times |
 | 7 | `read/plan.mjs:105` `read()` | The path of the plan | The file is newer than the one it knows, so `parsePlan()` reads it again | Step 2: `now` → `done`. Step 3: `todo` → `now` |
 | 8 | `read/agents.mjs:85` `timed()` | The plan and `f` | Gives each step its times and counts what was done in it | Step 2: 104 seconds, `acts: 2`, `failed: 1` |
 | 9 | `agent-view.mjs:25` `send()` | The agent as text | The text differs from the one this page got last | One message of 1,926 bytes |

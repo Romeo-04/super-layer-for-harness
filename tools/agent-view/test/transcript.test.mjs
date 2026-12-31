@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { follower, plansOf } from '../read/transcript.mjs';
-import { at, call, lines, madeUpHome, result, says, user } from './made-up.mjs';
+import { NOW, at, call, lines, madeUpHome, result, says, user } from './made-up.mjs';
 
 const made = madeUpHome([]); let n = 0;
 test.after(() => made.remove());
 const fileWith = (records) => made.write(`${made.home}/t${++n}.jsonl`, typeof records === 'string' ? records : lines(records));
 const read = (...records) => follower()(fileWith(records));
+const ago = (spans) => spans.map((s) => s.map((t) => Math.round((NOW - t) / 1e3))); // stretches of work, in seconds ago
 const edit = (removed, added, more) => ({ filePath: 'C:\\work\\ferry\\a.ts', structuredPatch: [{ oldStart: 1, oldLines: 1, newStart: 1, newLines: 1, lines: [' keep', ...removed.map((l) => `-${l}`), ...added.map((l) => `+${l}`), ' keep'] }], originalFile: 'x', ...more });
 
 test('an action starts with the call and ends with its result', async () => {
@@ -81,6 +82,15 @@ test('the permission mode is the one that the last message was sent with', async
 test('a turn ends when the agent stops or is stopped', async () => {
   const f = await read(user(100, 'One'), says(90, 'Done'), user(50, 'Two'), call(40, 'a', 'Read', { file_path: '/a' }), result(39, 'a'), user(38, '[Request interrupted by user]'), user(10, 'Three'));
   assert.deepEqual(f.spans.map(([a, b]) => (b - a) / 1e3), [10, 11, 0]);
+});
+
+test('every message starts a stretch of work at once, but a command or a summary does not', async () => {
+  const before = [user(100, 'One'), says(80, 'Done')], over = async (...more) => { const f = await read(...before, ...more); return [f.over, ago(f.spans)]; };
+  assert.deepEqual(await over(user(50, 'Look at the refunds too', { isMeta: true, origin: { kind: 'coordinator' } })), ['', [[100, 80], [50, 50]]]);
+  assert.deepEqual(await over(user(50, '<task-notification>\n<status>completed</status></task-notification>')), ['', [[100, 80], [50, 50]]]);
+  assert.deepEqual(await over(user(50, '[Image #1]')), ['', [[100, 80], [50, 50]]]);
+  assert.deepEqual(await over(user(50, '<system-reminder>x</system-reminder>Two')), ['', [[100, 80], [50, 50]]]);
+  for (const quiet of [user(50, '<command-name>/exit</command-name>'), user(50, '<local-command-stdout>Bye</local-command-stdout>'), user(50, 'This session is being continued', { isCompactSummary: true })]) assert.deepEqual(await over(quiet), ['answered', [[100, 80]]]);
 });
 
 test('a step gets its times from the moment the agent wrote it down', async () => {

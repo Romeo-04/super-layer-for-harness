@@ -96,11 +96,12 @@ function heard(f, r, t) {
   const content = r.message?.content, blocks = Array.isArray(content) ? content : [{ type: 'text', text: content ?? '' }];
   for (const b of blocks) if (b.type === 'tool_result') { busyAt(f, t); finished(f, b, r.toolUseResult, t); }
   const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
-  if (r.origin?.kind === 'task-notification' || text.startsWith('<task-notification')) return ended(f, text, t);
   if (text.startsWith('[Request interrupted')) { f.turn = null; f.over = 'stopped'; return; }
-  if (r.isMeta || r.isCompactSummary || r.promptSource === 'system') return;
-  const asked = request(text);
-  if (asked) { f.request = asked; f.turn = null; busyAt(f, t); }
+  const note = r.origin?.kind === 'task-notification' || text.startsWith('<task-notification'), asked = note || r.isMeta || r.isCompactSummary || r.promptSource === 'system' ? '' : request(text);
+  if (asked) { f.request = asked; f.turn = null; }
+  // Every message sets the agent to work, also one that no person wrote. A command such as /exit does not, nor a summary.
+  if (asked || note || (text && !r.isCompactSummary && !text.startsWith('<'))) { f.over = ''; if (!f.turn) busyAt(f, t); }
+  if (note) ended(f, text, t);
 }
 
 // What the person wrote, without what the tools added around it.
