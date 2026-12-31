@@ -1,0 +1,145 @@
+// The page: it takes the state of all agents, keeps the choice in the address, and feeds the list, the view and the panel.
+import { fit, place, reach, widthOf, write } from './line.js';
+import { paintOf } from './paint.js';
+import { CSS, HAND, calm, clock, glide } from './motion.js';
+import { STATUS, figure, h, icon, isLive, many, put, say, span, sync } from './parts.js';
+import { stage } from './plan.js';
+import { side } from './side.js';
+
+const $ = (s) => document.querySelector(s), asked = new URLSearchParams(location.search), fixed = asked.get('at');
+// all: one view for every agent. Without it, each agent gets a view of its own.
+const VIEWS = { plan: { name: 'Plan', make: stage } };
+let state = null, chosen = '', view = 'plan', shown = null, offset = 0, lost = false;
+const opened = new Set(); // groups of finished agents that stand open in the list
+
+// ---- The address holds the choice, so a reload or a copied link opens the same agent -------------
+const readAddress = () => { const q = new URLSearchParams(location.hash.slice(1)); chosen = q.get('agent') ?? chosen; view = VIEWS[q.get('view')] ? q.get('view') : 'plan'; };
+const writeAddress = () => history.replaceState(null, '', `#${new URLSearchParams({ ...(view === 'plan' ? {} : { view }), agent: chosen })}`);
+
+// ---- The list ------------------------------------------------------------------------------------
+// First the agents that need you, then the working ones. Those keep the order in which they started, so no row jumps
+// while two agents work. The rest stands in the order in which it stopped.
+const RANK = { needs: 0, working: 1, idle: 2, done: 3, closed: 4 };
+const nowIs = () => fixed != null ? state.at : Date.now() - offset;
+function order() {
+  const mains = state.agents.filter((a) => !a.parent).sort((a, b) => RANK[a.status] - RANK[b.status] || (isLive(a) ? b.started - a.started : b.last - a.last));
+  // A closed group is one row. The agent you look at stays in sight.
+  const group = (key, list, one, rowsOf) => { const open = opened.has(key); return [{ fold: key, open, text: many(list.length, one) }, ...list.filter((a) => open || a.id === chosen).flatMap(rowsOf)]; };
+  const rows = (m) => { const kids = state.agents.filter((k) => k.parent === m.id), done = kids.filter((k) => !isLive(k)), sub = (a) => ({ a, sub: true }); return [{ a: m }, ...kids.filter(isLive).map(sub), ...(done.length ? group(m.id, done, 'finished helper', sub) : [])]; };
+  const closed = mains.filter((m) => m.status === 'closed'), few = closed.length < 3;
+  return [...mains.filter((m) => few || m.status !== 'closed').flatMap(rows), ...(few ? [] : group('closed', closed, 'closed agent', rows))];
+}
+
+function tile(canvas, a, w, tall) {
+  const fig = figure(a), paint = paintOf(a), look = a.status === 'needs' ? paint.ask : { stripes: paint.stripes, wall: a.status === 'closed' || a.status === 'done' ? paint.deep : paint.hot }, key = `${fig} ${look.wall}`;
+  if (canvas.dataset.drawn === key) return;
+  const first = !canvas.dataset.drawn; canvas.dataset.drawn = key; canvas.style.background = look.wall;
+  const ctx = fit(canvas, w, tall), room = widthOf(fig) + 21, scale = Math.min((tall - 8) / 140, (w - 6) / room), x = (w - room * scale) / 2 + 10.5 * scale, y = (tall - 140 * scale) / 2 + 10.5 * scale;
+  const picture = place(fig, { x, y, scale, step: 0.6 });
+  if (first || calm()) return write(ctx, picture, look);
+  // The figure changed: its line writes the new one, small, so the eye catches it in the list too.
+  const time = clock((v) => { if (canvas.dataset.drawn !== key) return; ctx.clearRect(0, 0, w, tall); write(ctx, picture, look, reach(picture.strokes, v.share)); });
+  time.set({ share: 0 }); time.go('share', 1, 620, { ease: HAND });
+}
+function stateLine(a, now) {
+  if (a.status === 'needs') return STATUS.needs;
+  if (a.status === 'working') return a.hold ? 'May need your permission' : say(a.now) || 'Thinking';
+  const busy = state.agents.filter((k) => k.parent === a.id && isLive(k)).length;
+  if (a.status === 'idle') return busy ? `Waiting for ${many(busy, 'helper')}` : a.waits ? `${many(a.waits, 'command')} running` : now - a.last < 5e3 ? STATUS.idle : `Idle for ${span(now - a.last)}`;
+  return `${a.runs ? `${a.runs} runs, last` : STATUS[a.status]} ${span(now - a.last)} ago`;
+}
+
+function drawList(now) {
+  const rows = order(), keyOf = (r) => r.a?.id ?? `fold-${r.fold}`, list = $('#list');
+  glide(list, rows, keyOf, innerWidth < 860, () => sync(list, rows, keyOf, (r) => r.a
+    ? h('li', { class: r.sub ? 'agent sub' : 'agent' }, h('button', { type: 'button', onclick: (e) => pick(r.a.id, e) }, h('canvas', { class: 'tile', 'aria-hidden': 'true' }), h('span', { class: 'who' }, h('span', { class: 'name' }), h('span', { class: 'state' }), !r.sub && h('span', { class: 'project' }))))
+    : h('li', { class: r.fold === 'closed' ? 'group all' : 'group' }, h('button', { type: 'button', onclick: () => { opened.has(r.fold) ? opened.delete(r.fold) : opened.add(r.fold); drawList(nowIs()); } }, icon('more', 16), h('span'))), (e, r) => {
+    const b = e.firstChild;
+    if (!r.a) { put(b.lastChild, r.text); b.setAttribute('aria-expanded', r.open); return; }
+    const p = paintOf(r.a), on = r.a.id === chosen, over = r.a.status === 'closed' || r.a.status === 'done';
+    tile(b.querySelector('.tile'), r.a, r.sub ? 32 : 44, r.sub ? 40 : 56);
+    put(b.querySelector('.name'), r.a.name); put(b.querySelector('.state'), stateLine(r.a, now)); if (!r.sub) put(b.querySelector('.project'), r.a.project);
+    e.dataset.status = r.a.status; on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
+    b.style.setProperty('--hot', r.a.status === 'needs' ? p.ask.wall : over ? p.deep : p.hot); b.style.setProperty('--on-hot', r.a.status === 'needs' ? p.ask.ink : over ? '#FFFFFF' : p.ink);
+  }));
+}
+
+// ---- Choosing an agent or a view -----------------------------------------------------------------
+// A key press has no detail: then the page changes at once, without motion.
+function pick(id, event) {
+  if (id === chosen && shown) return;
+  chosen = id; writeAddress();
+  if (!event?.detail) return draw();
+  const row = event.currentTarget.getBoundingClientRect(), box = $('#main').getBoundingClientRect();
+  draw(innerWidth < 860 ? 'inset(0 0 100% 0)' : `inset(${Math.max(0, row.top - box.top)}px 100% ${Math.max(0, box.bottom - row.bottom)}px 0)`);
+}
+function turn(next, event) {
+  if (next === view) return;
+  const names = Object.keys(VIEWS), right = names.indexOf(next) > names.indexOf(view);
+  view = next; writeAddress(); draw(event.detail ? right ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' : null);
+}
+const panel = side($('#side'));
+
+// from: the shape that a new view opens from. how: 'still' puts everything in its place at once.
+function draw(from, how) {
+  const now = nowIs(), a = state.agents.find((x) => x.id === chosen) ?? order().find((r) => r.a)?.a;
+  if (a && a.id !== chosen) { chosen = a.id; writeAddress(); }
+  drawTally(); drawViews(); drawList(now);
+  document.body.dataset.view = view;
+  if (!a) return empty();
+  const { make, all } = VIEWS[view], key = all ? view : `${view} ${a.id}`, other = panel.shows !== a.id;
+  if (shown?.key !== key) {
+    const old = shown, next = make({ pick, begin: fixed != null || (old && !from) ? 'still' : 'first', quick: !!old });
+    shown = { key, s: next };
+    if (!old) $('#main').replaceChildren();
+    $('#main').append(next.el);
+    next.update(a, state.agents, now, how);
+    if (old && from && !calm()) next.el.animate([{ clipPath: from }, { clipPath: 'inset(0 0 0 0)' }], { duration: 380, easing: CSS.out }).finished.then(() => old.s.close(), () => old.s.close());
+    else old?.s.close();
+  } else shown.s.update(a, state.agents, now, how);
+  panel.update(a, now, other || how === 'still');
+  if (other && innerWidth < 860) $('#list [aria-current]')?.closest('li').scrollIntoView({ inline: 'center', block: 'nearest', behavior: from && !calm() ? 'smooth' : 'instant' });
+}
+function empty() {
+  if (state.part) return; // the first answer holds only the agents that are open; the rest follows at once
+  shown?.s.close(); shown = null; panel.close();
+  $('#main').replaceChildren(h('div', { class: 'none' }, h('h2', {}, 'No agent is running'), h('p', {}, 'Start Claude Code in any folder. It shows up here within a few seconds.')));
+}
+
+function drawTally() {
+  const n = (s) => state.agents.filter((a) => a.status === s && !a.parent).length, working = n('working'), needs = n('needs');
+  put($('#tally'), lost ? 'Not connected' : [working ? `${working} working` : '', needs ? `${needs} ${needs === 1 ? 'needs' : 'need'} you` : ''].filter(Boolean).join(', ') || 'Nothing is running');
+  document.title = needs ? `(${needs}) Agent view` : 'Agent view';
+}
+function drawViews() {
+  const names = Object.entries(VIEWS); $('.views').hidden = names.length < 2;
+  sync($('.views'), names, ([v]) => v, ([v, { name }]) => h('button', { type: 'button', onclick: (e) => turn(v, e) }, name), (e, [v]) => e.setAttribute('aria-pressed', v === view));
+}
+
+// ---- Where the state comes from ------------------------------------------------------------------
+// Nobody sees a hidden page, so only its title changes. When it is back, everything stands in its place at once.
+function take(next) { offset = Date.now() - next.at; state = next; document.hidden ? drawTally() : draw(); }
+addEventListener('visibilitychange', () => { if (!document.hidden && state) draw(null, 'still'); });
+
+// The server sends the order of all agents, and the full text of only those that changed.
+function live() {
+  const known = new Map(), events = new EventSource('events'), note = $('#lost');
+  const mark = (gone) => { if (gone === lost) return; lost = gone; note.toggleAttribute('data-on', gone); put(note, gone ? 'The agent view has stopped. Start it again, and this page goes on by itself.' : ''); if (state) drawTally(); };
+  events.onmessage = ({ data }) => {
+    const { at, part, ids, agents } = JSON.parse(data); mark(false);
+    agents.forEach((a) => known.set(a.id, a));
+    [...known.keys()].filter((id) => !ids.includes(id)).forEach((id) => known.delete(id));
+    take({ at, part, agents: ids.map((id) => known.get(id)) });
+  };
+  events.onerror = () => mark(true);
+}
+async function madeUp() {
+  const { demo } = await import('./demo.js'), from = Number(asked.get('from') ?? 0), begun = Date.now();
+  take(demo(fixed == null ? from : Number(fixed)));
+  if (fixed == null) setInterval(() => take(demo(from + (Date.now() - begun) / 1e3)), 250);
+  Object.assign(window, { play: (t) => take(demo(t)) });
+}
+readAddress(); addEventListener('hashchange', () => { readAddress(); if (state) draw(); });
+asked.has('demo') ? madeUp() : live();
+// Times go on between two messages, but not when nobody knows whether the agents still work.
+setInterval(() => { if (document.hidden || lost || !state || fixed != null) return; const now = nowIs(); shown?.s.tick(now); panel.tick(now); drawList(now); }, 1000);
