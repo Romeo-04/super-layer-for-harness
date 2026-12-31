@@ -2,7 +2,7 @@
 import { tile } from './board.js';
 import { lineOf, paintOf } from './paint.js';
 import { CSS, calm, glide } from './motion.js';
-import { STATUS, dress, h, icon, isLive, many, put, say, span, sync } from './parts.js';
+import { STATUS, dress, enough, h, icon, isLive, many, put, say, span, sync } from './parts.js';
 import { map } from './map.js';
 import { stage } from './plan.js';
 import { side } from './side.js';
@@ -117,7 +117,6 @@ function change(from, how) {
   if (row) list.scrollTo({ left: row.offsetLeft - (list.clientWidth - row.offsetWidth) / 2, behavior: from && !calm() ? 'smooth' : 'instant' });
 }
 function empty() {
-  if (state.part) return; // the first answer holds only the agents that are open; the rest follows at once
   shown?.s.close(); shown = null; panel.close();
   $('#main').replaceChildren(h('div', { class: 'none' }, h('h2', {}, 'No agent is running'), h('p', {}, 'Start Claude Code in any folder. It shows up here within a few seconds.')));
 }
@@ -147,7 +146,7 @@ function live() {
     const { at, part, ids, agents } = JSON.parse(data); mark(false);
     agents.forEach((a) => known.set(a.id, a));
     [...known.keys()].filter((id) => !ids.includes(id)).forEach((id) => known.delete(id));
-    take({ at, part, agents: ids.map((id) => known.get(id)) });
+    if (!part || enough(ids, chosen, shown)) take({ at, agents: ids.map((id) => known.get(id)) });
   };
   events.onerror = () => mark(true);
 }

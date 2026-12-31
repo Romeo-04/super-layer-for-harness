@@ -50,6 +50,9 @@ export const modelName = (m) => (m ?? '').replace(/^.*claude-/, '').replace(/-(\
 
 export const STATUS = { working: 'Working', needs: 'Needs your answer', idle: 'Idle', done: 'Finished', closed: 'Closed' };
 export const isLive = (a) => a.status === 'working' || a.status === 'needs';
+// The first answer of the server holds only the agents that are open, because that is quick. The full one follows. So the
+// first one is enough for a page that shows nobody yet, if the agent that its address names is in it.
+export const enough = (ids, chosen, shows) => !shows && ids.includes(chosen || ids[0]);
 export const say = (e) => !e ? '' : e.target ? `${e.label} ${base(e.target)}` : e.label;
 export const stepsOf = (a) => a.plan?.steps ?? [];
 export const allDone = (a) => { const l = stepsOf(a); return l.length > 0 && l.every((s) => s.state === 'done'); };

@@ -4,6 +4,7 @@ import { readdirSync } from 'node:fs';
 import http from 'node:http';
 import { test } from 'node:test';
 import { viewServer } from '../agent-view.mjs';
+import { enough } from '../view/parts.js';
 
 async function served(t, read, every = 20) {
   const server = viewServer({ read, every }); await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -29,6 +30,12 @@ test('a page gets every agent once, and then only what changed', async (t) => {
   const { listen } = await served(t, read), page = await listen(); await page.until(2); step = 2; await page.until(3); await wait(80);
   assert.deepEqual(page.got.map((m) => [m.part, m.ids, m.agents]), [[true, ['a'], [{ id: 'a', step: 1 }]], [false, ['a', 'b'], [{ id: 'b' }]], [false, ['a', 'b'], [{ id: 'a', step: 2 }]]]);
   const late = await listen(); await late.until(1); assert.deepEqual(late.got[0].agents, [{ id: 'a', step: 2 }, { id: 'b' }]);
+});
+
+test('a page uses the quick first answer only when the agent it wants is in it', () => {
+  assert.ok(enough(['a', 'b'], 'b', false)); assert.ok(enough(['a'], '', false)); // the address names an agent that is open, or none
+  assert.ok(!enough(['a'], 'closed', false)); assert.ok(!enough([], '', false)); // that agent may be in the full answer
+  assert.ok(!enough(['a'], 'a', true)); // the view was started again: a page that shows agents keeps them until the full answer
 });
 
 test('nothing is read while no page is open, and a new page gets fresh agents', async (t) => {
