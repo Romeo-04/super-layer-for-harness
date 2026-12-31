@@ -1,7 +1,7 @@
 // The writer. It owns the canvas in an open band: the line comes down from the steps above, runs along the ground and
 // writes one figure. A round badge rides on its tip and shows what the agent is doing.
 import { RIBBON, fit, place, pointAt, reach, ribbon, stroke, tip, way, widthOf, write } from './line.js';
-import { DOOR, HAND, EVEN, OUT, calm, clock } from './motion.js';
+import { CSS, DOOR, HAND, EVEN, OUT, calm, clock } from './motion.js';
 import { paintOf } from './paint.js';
 import { figure as figureOf, h, icon } from './parts.js';
 
@@ -49,8 +49,34 @@ function draught(figure, W, H, scale, top) {
   return place(figure, { x: leftOf(figure, W, scale) + line / 2, y: ground - 119 * scale, scale, from: down });
 }
 
+// The round badge that rides on the tip of a line. Its icon shows what the agent does; its ring turns while an action runs.
+export function badge() {
+  const face = h('span', { class: 'face' }), el = h('span', { class: 'badge', 'aria-hidden': 'true' }, h('span', { class: 'ring' }), face);
+  return {
+    el,
+    at(p) { el.style.transform = `translate(${p.x}px, ${p.y}px)`; },
+    face(name, busy) {
+      el.toggleAttribute('data-busy', !!busy);
+      if (face.dataset.icon === name) return;
+      face.dataset.icon = name;
+      const old = [...face.children], fresh = icon(name, 24);
+      face.append(fresh);
+      if (!old.length || calm()) return old.forEach((e) => e.remove());
+      fresh.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: CSS.out });
+      old.forEach((e) => { e.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.8)' }], { duration: 110, fill: 'forwards' }).finished.then(() => e.remove(), () => e.remove()); });
+    },
+  };
+}
+
+// A short light that runs along a line: something new began. share: how far it came.
+export function light(ctx, line, width, share) {
+  const from = line.length * Math.max(0, share * 1.12 - 0.12), to = line.length * Math.min(1, share * 1.12);
+  if (to - from < 2) return;
+  way(ctx, line, from, to); ctx.lineWidth = width; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke();
+}
+
 export function board() {
-  const canvas = h('canvas', { class: 'line', 'aria-hidden': 'true' }), face = h('span', { class: 'face' }), badge = h('span', { class: 'badge', 'aria-hidden': 'true' }, h('span', { class: 'ring' }), face);
+  const canvas = h('canvas', { class: 'line', 'aria-hidden': 'true' }), mark = badge();
   let ctx, W = 0, tall = 0, figure, look, forks = [], top = 0, picture, made = '', turn = 0;
   const time = clock(draw), v = time.values;
   Object.assign(v, { share: 0, H: 0, scale: 1, pulse: 1 });
@@ -64,19 +90,13 @@ export function board() {
     for (const f of forks) ribbon(ctx, stroke([[f.x, v.H - FOOT - picture.width], [f.x, v.H + 2]]), { width: f.width, stripes: f.stripes });
     const shares = reach(picture.strokes, v.share);
     write(ctx, picture, look, shares);
-    if (v.pulse < 1) glow(picture.head);
-    const p = tip(...nib(picture, shares));
-    badge.style.transform = `translate(${p.x}px, ${p.y}px)`;
-  }
-  // A short light runs down the line to the tip: something new began.
-  function glow(s) {
-    const from = s.length * Math.max(0, v.pulse * 1.12 - 0.12), to = s.length * Math.min(1, v.pulse * 1.12);
-    if (to - from < 2) return;
-    way(ctx, s, from, to); ctx.lineWidth = picture.width; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke();
+    if (v.pulse < 1) light(ctx, picture.head, picture.width, v.pulse);
+    mark.at(tip(...nib(picture, shares)));
   }
 
   return {
-    nodes: [canvas, badge],
+    nodes: [canvas, mark.el],
+    face: mark.face,
     size(w, max) { if (w !== W || max !== tall) { W = w; tall = max; ctx = fit(canvas, w, max); time.set({}); } },
     // Show a figure. how: 'jump' puts it there, 'write' writes it after a wait, 'change' takes the old one back first.
     // The promise says whether a new figure was written to its end.
@@ -89,16 +109,6 @@ export function board() {
       ({ figure, look } = next);
       time.set({ share: figure && how !== 'write' ? 0.12 : 0, H: next.H, scale: next.scale, pulse: 1 });
       return time.go('share', 1, ms, { ease: HAND, wait });
-    },
-    face(name, busy) {
-      badge.toggleAttribute('data-busy', !!busy);
-      if (face.dataset.icon === name) return;
-      face.dataset.icon = name;
-      const old = [...face.children], fresh = icon(name, 24);
-      face.append(fresh);
-      if (!old.length || calm()) return old.forEach((e) => e.remove());
-      fresh.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-      old.forEach((e) => { e.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.8)' }], { duration: 110, fill: 'forwards' }).finished.then(() => e.remove(), () => e.remove()); });
     },
     pulse() { if (!calm() && v.share === 1) { v.pulse = 0; time.go('pulse', 1, 620, { ease: OUT }); } },
     // The figure as loose pieces, for the burst.
