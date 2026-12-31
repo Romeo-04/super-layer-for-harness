@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { watcher } from '../read/agents.mjs';
-import { call, madeUpHome, result, says, user } from './made-up.mjs';
+import { call, lines, madeUpHome, result, says, user } from './made-up.mjs';
 
 const RUNS = 100, GONE = 999, isRunning = (pid) => pid === RUNS;
 const look = async (t, sessions, more = []) => {
@@ -62,6 +62,17 @@ test('a helper stands under the agent that started it', async (t) => {
   ] }]);
   assert.deepEqual(agents.map((a) => [a.id, a.parent, a.name, a.status]), [['main', undefined, 'Fix the seats', 'working'], ['agent-one', 'main', 'Find the timetable', 'working'], ['agent-three', 'main', 'Old look', 'closed'], ['agent-two', 'main', 'Count the seats', 'done']]);
   assert.equal(agents[1].now.target, '/work/times.csv');
+});
+
+test('a helper that is sent back to work does not count as finished, until it ends again', async (t) => {
+  const about = { agentType: 'Explore', description: 'Count the seats' }, first = [user(90, 'Count the seats'), says(70, '120')], sent = user(9, 'Count the boats too', { isMeta: true, origin: { kind: 'coordinator' } });
+  const { read, made } = await look(t, [{ id: 'main', pid: RUNS, status: 'busy', records: busy, helpers: [{ id: 'one', ago: 70, meta: { ...about, finished: true }, records: first }] }]);
+  const place = path.join(made.home, 'projects', 'C--work-ferry', 'main', 'subagents'), goesOn = (records, ago) => made.write(path.join(place, 'agent-one.jsonl'), lines([...first, ...records]), ago), mark = (meta, ago) => made.write(path.join(place, 'agent-one.meta.json'), JSON.stringify(meta), ago);
+  const status = async () => (await read()).agents.find((a) => a.id === 'agent-one').status;
+  assert.equal(await status(), 'done');
+  goesOn([sent], 9); assert.equal(await status(), 'working'); // the old mark is still there for a moment
+  mark(about, 8); assert.equal(await status(), 'working');
+  goesOn([sent, call(7, 'b', 'Bash', { command: 'node boats.mjs' }), result(5, 'b')], 5); mark({ ...about, finished: true }, 5); assert.equal(await status(), 'done'); // it can end without a last answer
 });
 
 test('a helper that the person stopped does not count as working', async (t) => {

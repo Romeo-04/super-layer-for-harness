@@ -215,6 +215,7 @@ stateDiagram-v2
   working --> idle: it ends its turn
   idle --> working: you write to it
   working --> done: a helper has finished
+  done --> working: its agent sends it back
   working --> closed: its process ends
   needs --> closed: its process ends
   idle --> closed: its process ends
@@ -222,7 +223,7 @@ stateDiagram-v2
 ```
 
 Notice: no state is stored. `session()` (`read/agents.mjs:101`) works it out anew at every reading, and
-`helpersOf()` (`read/agents.mjs:115`) does it for the helpers. They look at the register, the last
+`helpersOf()` (`read/agents.mjs:117`) does it for the helpers. They look at the register, the last
 line of the transcript and the time since it grew. So a change that nobody saw does no harm.
 
 A helper is not in the register. It is `done` when its last line is an answer, or when Claude Code marks
@@ -251,7 +252,7 @@ failing test of step 2 is written, so the agent ticks that step: in `.progress/d
 |---|---|---|---|---|
 | 1 | Claude Code | The `Edit` of the agent | Changes the plan. Adds two lines to the transcript: the call (751 bytes) and its result (415 bytes) | The transcript grows from 2,197 to 3,363 bytes |
 | 2 | `agent-view.mjs:31` `round()` | Its timer, at most one second later | Calls `read()` and waits | `{ at, agents }` |
-| 3 | `read/agents.mjs:123` `read()` | Nothing. It looks at every session | `registered()` finds the session in the register, with a process that lives. Calls `session()` for it | One agent, `working` |
+| 3 | `read/agents.mjs:125` `read()` | Nothing. It looks at every session | `registered()` finds the session in the register, with a process that lives. Calls `session()` for it | One agent, `working` |
 | 4 | `read/transcript.mjs:20` `follow()` | The path of the transcript | It knows 2,197 bytes and sees 3,363. `readOn()` reads the 1,166 new ones and hands each whole line to `take()` | `f`: all that is known of this session |
 | 5 | `read/transcript.mjs:127` `began()` | Line 1: `Edit`, the path, the new text | `describe()` turns it into `{ kind: "guide", label: "Updating its plan" }`. The path is a plan, so a mark waits for the result | `f.open` holds the action `a3` |
 | 6 | `read/transcript.mjs:169` `finished()` | Line 2: the result of `a3`, no error | Ends the action. The mark calls `stamp()`, which notes step 2 as done and step 3 as begun at the time of the edit | `f.open` is empty, `f.steps` has two new times |
@@ -273,7 +274,7 @@ Underneath:
   painted line is drawn once per frame by `clock()` (`view/motion.js:16`), until it stands.
 
 When a hop fails: a transcript that cannot be read leaves out its agent for this round
-(`read/agents.mjs:130`), and the next round tries again. When the whole round fails, the page keeps the
+(`read/agents.mjs:132`), and the next round tries again. When the whole round fails, the page keeps the
 last state (`agent-view.mjs:35`). A plan that is read while it is half written shows fewer steps for one
 second. Nothing stays half done, because nothing is written.
 
@@ -307,6 +308,8 @@ beside it: at most three processes for a busy project every six seconds.
   because the others can take seconds. The page shows it only when it shows nobody yet and the agent in
   its address is in it (`enough()`, `view/parts.js:55`). Without that rule, a closed agent would lose its
   place to an open one after a reload.
+- **A finished helper can go on.** Its agent can send it back to work. So `finished` in its `.meta.json`
+  counts only while its transcript has not grown since (`helpersOf()`).
 - **`ids` counts even when `agents` is empty.** It is how the page learns that an agent is gone, or that
   the order changed.
 - **Waiting for a permission is a guess.** Claude Code writes it down nowhere. `hold` is true when the

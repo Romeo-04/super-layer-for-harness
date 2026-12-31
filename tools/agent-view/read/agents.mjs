@@ -106,13 +106,15 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
   async function helpersOf(dir, parent, main, closed) {
     const out = [];
     for (const n of await list(dir)) {
-      const file = path.join(dir, n.replace('.meta.json', '.jsonl'));
+      const about = path.join(dir, n), file = about.replace('.meta.json', '.jsonl');
       if (!n.endsWith('.meta.json') || !existsSync(file)) continue;
-      const meta = metas.get(file)?.finished ? metas.get(file) : await json(path.join(dir, n)); if (!meta) continue;
-      metas.set(file, meta);
       const f = await follow(file), quiet = Date.now() - f.mtime;
       if (quiet > recent) continue;
-      const status = meta.finished || f.over === 'answered' ? 'done' : closed || f.over || quiet > (f.open.size ? HOUR : 10 * MIN) ? 'closed' : 'working';
+      // The mark "finished" is written together with the last line. When lines follow it, the helper was sent back to work.
+      const finished = () => meta?.finished && meta.at > f.mtime - 1e3; let meta = metas.get(file);
+      if (!finished()) { const [st, now] = await Promise.all([fs.stat(about).catch(() => null), json(about)]); if (st && now) metas.set(file, meta = { ...now, at: st.mtimeMs }); }
+      if (!meta) continue;
+      const status = finished() || f.over === 'answered' ? 'done' : closed || f.over || quiet > (f.open.size ? HOUR : 10 * MIN) ? 'closed' : 'working';
       out.push(await agent(f, { id: n.slice(0, -10), kind: 'sub', parent, type: meta.agentType, status, cwd: meta.worktreePath, name: meta.description ?? main.acts.find((a) => a.id === meta.toolUseId)?.label.replace(/^Handing over: /, '') ?? meta.agentType }));
     }
     return out;

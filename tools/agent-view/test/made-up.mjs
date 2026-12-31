@@ -18,7 +18,7 @@ export function madeUpHome(sessions) {
     const place = path.join(home, 'projects', 'C--work-ferry');
     if (pid) write(path.join(home, 'sessions', `${pid}${i}.json`), JSON.stringify({ pid, sessionId: id, cwd: 'C:\\work\\ferry', startedAt: NOW - 3600e3, status: 'idle', updatedAt: NOW, ...entry }));
     write(path.join(place, `${id}.jsonl`), lines(records), ago);
-    for (const h of helpers) { write(path.join(place, id, 'subagents', `agent-${h.id}.jsonl`), lines(h.records), h.ago); write(path.join(place, id, 'subagents', `agent-${h.id}.meta.json`), JSON.stringify(h.meta)); }
+    for (const h of helpers) { write(path.join(place, id, 'subagents', `agent-${h.id}.jsonl`), lines(h.records), h.ago); write(path.join(place, id, 'subagents', `agent-${h.id}.meta.json`), JSON.stringify(h.meta), h.ago); }
   });
   return { home, write, remove: () => rmSync(home, { recursive: true, force: true }) };
 }

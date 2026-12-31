@@ -139,12 +139,16 @@ export function timeline({ pick, begin = 'first', quick = false }) {
       const next = order[i + 1], seen = moving && !l.fresh ? (next ? at(next, 'top') ?? 0 : v.rest) - at(l, 'top') : 0; // until the next lane has slid over its end
       const size = Math.ceil(Math.max(l.shape.tall, seen)); if (!fits(l.canvas, W, size)) { l.ctx = fit(l.canvas, W, size); l.size = size; }
       for (const r of l.kids) {
-        const to = l.rows.get(r.id), track = `${r.id} row`, grow = `${r.id} in`, known = v[grow] != null;
+        const to = l.rows.get(r.id), track = `${r.id} row`, grow = `${r.id} in`, known = v[grow] != null, was = l.ran?.get(r.id);
         if (!known || still) Object.assign(sets, { [track]: to, [grow]: still ? 1 : 0 }); else move(track, to, 420);
         if (!known && !still) goes.push([grow, 1, 560, { ease: HAND, wait: first ? 500 : 0 }]);
-        else if (moving && !r.runs && l.ran?.has(r.id)) { const up = done * row + line / 2 + pitch * 0.6, run = r.x1 - r.x0; sets[grow] = (up + run) / (2 * up + run); goes.push([grow, 1, 420, { ease: HAND }]); } // it comes back to the line
+        else if (moving && was != null && (was === 0) !== r.runs) {
+          // It comes back to the line, or it is sent back to work and goes on from where its line had ended.
+          const up = done * row + line / 2 + pitch * (to + 0.6), from = Math.max(-60, r.x0), run = r.x1 - from;
+          sets[grow] = r.runs ? (up + Math.max(0, aim(was) - from)) / (up + run) : (up + run) / (2 * up + run); goes.push([grow, 1, 420, { ease: HAND }]);
+        }
       }
-      l.ran = new Set(l.kids.filter((r) => r.runs).map((r) => r.id));
+      l.ran = new Map(l.kids.map((r) => [r.id, r.runs ? 0 : r.k.last])); // when the line of each helper ended; 0 while it still runs
       if (!l.open && moving && l.tags.firstChild) fade(l, [...l.tags.children]);
       l.points = pointsOf(l, aim); const held = l.posts.contains(document.activeElement);
       sync(l.posts, l.points, (p) => p.key, () => h('button', { type: 'button', class: 'post', tabindex: -1 }, h('b')), (e, p) => {
