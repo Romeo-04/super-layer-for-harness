@@ -84,6 +84,20 @@ export function stroke(corners, step = 4, before, flip = false) {
   return { ...line, points, step: line.length / count, start, flip };
 }
 
+// How wide a line is at each of its points: full in its runs, [from, to] in x, and thin between them. In a climb the change
+// takes longer. An edge that moves out faster than the line goes on would run backwards there, and leave a notch.
+const THIN = 0.28; // as a share of the full width
+export function swell(points, runs, width) {
+  const soft = 8 + 0.3 * width, way = []; // way: the x of each point, with less room for the steep parts
+  points.forEach((p, i) => way.push(i ? way[i - 1] + (p.x - points[i - 1].x) * (1 - 0.75 * Math.abs(p.nx)) : p.x));
+  const at = (x) => { const i = points.findIndex((p) => p.x >= x), a = points[i - 1], b = points[i]; return i < 0 ? way.at(-1) + x - points.at(-1).x : i ? way[i - 1] + (way[i] - way[i - 1]) * (x - a.x) / (b.x - a.x) : way[0] + x - b.x; };
+  const parts = runs.map(([from, to]) => [at(from), at(to)]);
+  return way.map((x) => {
+    const near = Math.max(0, 1 - parts.reduce((least, [a, b]) => Math.min(least, Math.max(a - x, x - b, 0)), Infinity) / soft);
+    return width * (THIN + (1 - THIN) * near * near * (3 - 2 * near));
+  });
+}
+
 // How much of each stroke is on the wall when `share` of the whole writing is done.
 export function reach(strokes, share) {
   if (share >= 1) return strokes.map(() => 1);

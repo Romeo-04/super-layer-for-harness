@@ -3,23 +3,14 @@
 // Where things stand, and what to say about them, is in lanes.js.
 import { badge } from './board.js';
 import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, helperWords, lanesOf, older, rangeFor, rangeName, riseOf, roomFor, rootOf, rowsFor, seatsFor, shapeOf, stepWords, timeOf, whatAt } from './lanes.js';
-import { fit, fits, pointAt, ribbon, stroke, trace, way } from './line.js';
+import { fit, fits, pointAt, ribbon, stroke, swell, trace, way } from './line.js';
 import { CSS, DOOR, HAND, burst, calm, clock } from './motion.js';
 import { lookOf } from './paint.js';
 import { STATUS, doing, dress, h, headline, icon, isLive, many, put, runsOf, say, stepsOf, sync } from './parts.js';
 
-const THIN = 0.28; // how wide a line is while its agent waits, as a share of its full width
 const MOVE = 520, NAMES = ['top', 'ground', 'row', 'line', 'pitch', 'in', 'mix', 'tint', 'out'];
 let wanted = 0;    // the range a person chose. It stays for the next time this view opens.
 
-// How wide the line is at x: full while the agent works, thin while it waits.
-function swell(runs, line) {
-  const soft = 8 + 0.3 * line;
-  return (x) => {
-    const away = runs.reduce((least, [a, b]) => Math.min(least, Math.max(a - x, x - b, 0)), Infinity), near = Math.max(0, 1 - away / soft);
-    return line * (THIN + (1 - THIN) * near * near * (3 - 2 * near));
-  };
-}
 // Where a finished step stands: on the line, in front of it, or as the one number on its start. before: how many steps were
 // done before the line can show them. column: there is room for their names in front of it.
 const spotOf = (level, { before, column }) => (level > before ? 'line' : column ? 'front' : level === before ? 'start' : null);
@@ -196,7 +187,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
   function hang(ctx, p, xOf, yAt, far, { ground, line, pitch }) {
     const { k } = p, live = isLive(k), runs = runsOf(k, Infinity), wide = Math.max(9, line / 3), y = ground + line / 2 + pitch * (v[`${k.id} row`] + 0.6), x0 = Math.max(-60, xOf(k.started)), x1 = live ? right : xOf(k.last), r = Math.min(20, (x1 - x0) / 2), grown = x0 > far + 1 ? 0 : v[`${k.id} in`], short = !live && r < 0.6 * wide;
     const corners = short ? [[x0, yAt(x0)], [x0, y]] : live ? [[x0, yAt(x0)], [x0, y, Math.min(20, x1 - x0)], [x1, y]] : [[x0, yAt(x0)], [x0, y, r], [x1, y, r], [x1, yAt(x1)]];
-    if (grown && runs.length > 1) { const { points } = stroke(corners, 3), thick = swell(runs.map((run) => run.map(xOf)), wide), seen = points.slice(0, 1 + Math.ceil((points.length - 1) * grown)); brush(ctx, seen, seen.map((q) => thick(q.x)), p.look.stripes, p.look.wall); }
+    if (grown && runs.length > 1) { const { points } = stroke(corners, 3); brush(ctx, points.slice(0, 1 + Math.ceil((points.length - 1) * grown)), swell(points, runs.map((run) => run.map(xOf)), wide), p.look.stripes, p.look.wall); }
     else if (grown) { const path = trace(corners); way(ctx, path, 0, path.length * grown); ctx.lineWidth = wide + 6; ctx.strokeStyle = p.look.wall; ctx.stroke(); ribbon(ctx, path, { width: wide, stripes: p.look.stripes }, grown); }
     Object.assign(p, { x: live ? x1 : short ? x0 : x1 - r, y, x0, x1, grown });
   }
@@ -209,7 +200,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
     const x0 = Math.min(end - 1, Math.max(xOf(l.begun), Math.min(-line, (on[0]?.x ?? 0) - 2.2 * line)));
     const path = [[x0, yOf(on[0]?.from ?? level)], ...roomFor(on, x0, 0.9 * line).flatMap((c) => bends(c.x, yOf(c.from), yOf(c.to), c.r)), [Math.max(end, on.at(-1)?.x ?? x0), yOf(level)]];
     const whole = stroke(path, 3), far = whole.length * grown, nib = l.tip = pointAt(whole, far), count = grown < 1 ? Math.max(1, Math.floor((whole.points.length - 1) * grown)) : whole.points.length, points = grown < 1 ? [...whole.points.slice(0, count), nib] : whole.points;
-    const spans = l.agent.spans?.length ? l.agent.spans : [[l.begun, l.agent.last]], wide = swell(spans.map(([a, b], i) => [xOf(a), l.agent.status === 'working' && i === spans.length - 1 ? Infinity : xOf(b)]), line), widths = points.map((p) => Math.min(wide(p.x), 1.5 * far)); // a short line is a narrow one: it grows out of its badge
+    const widths = swell(whole.points, runsOf(l.agent, Infinity).map((run) => run.map(xOf)), line).map((w) => Math.min(w, 1.5 * far)); // a short line is a narrow one: it grows out of its badge
     const yAt = (x) => (whole.points.findLast((p) => p.x <= x) ?? whole.points[0]).y;
     const paint = ({ ink, stripes }) => {
       ctx.fillStyle = ink; ctx.globalAlpha = 0.1; for (const t of marks) { const x = Math.round(xOf(t)); if (x >= left && x < right - 8) ctx.fillRect(x, 0, 1, l.size); }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { demo } from '../view/demo.js';
 import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, helperWords, lanesOf, rangeFor, rangeName, riseOf, roomFor, rowsFor, seatsFor, shapeOf, stepWords, timeOf, whatAt } from '../view/lanes.js';
-import { pointAt, trace } from '../view/line.js';
+import { pointAt, stroke, swell, trace } from '../view/line.js';
 
 const MIN = 60e3, NOW = Date.UTC(2030, 4, 6, 12, 7), ago = (m) => NOW - m * MIN;
 const agent = (id, spans, o = {}) => ({ id, kind: 'main', status: 'closed', name: id, acts: [], spans: spans.map(([a, b]) => [ago(a), ago(b)]), started: ago(spans[0]?.[0] ?? 900), last: ago(spans.at(-1)?.[1] ?? 900), ...o });
@@ -135,6 +135,21 @@ test('the name of a helper stands where nothing else is', () => {
   assert.deepEqual(seats(run('short', 150, 200, 60), run('long', 76, 500, 30)), { short: 'after', long: 'before' }, 'a line is wide: its edge covers what stands close to its middle');
   assert.deepEqual(seats(run('a', 100, 160, 80), run('b', 252, 320, 80)), { a: 'before', b: 'after' }, 'too near to the line before it on its row');
   assert.deepEqual(seats(run('late', 560, 600, 90, true), run('early', 480, 600, 90, true)), { early: 'before' }, 'no name covers the line of an earlier one');
+});
+
+test('a line that gets wide in a climb has no notch in its edge', () => {
+  for (const width of [21, 36, 72]) for (let from = 60; from < 320; from += 5) {
+    const { points } = stroke([[0, 300], [200, 300, 0.9 * width], [200, 168, 0.9 * width], [400, 168]], 3), wide = swell(points, [[from, Infinity]], width);
+    let most = -Infinity, back = 0; points.forEach((p, i) => { const x = p.x - p.nx * wide[i] / 2; if (p.nx > 0.7) { back = Math.max(back, most - x); most = Math.max(most, x); } }); // the left edge of the climb
+    assert.ok(most > 0 && back < 0.5, `${width} wide, from ${from}: ${back.toFixed(1)} px back`);
+  }
+});
+
+test('a line is wide in its runs and thin between them, also when a run is shorter than its steps', () => {
+  const { points } = stroke([[0, 20], [300, 20]], 3), wide = (...runs) => { const w = swell(points, runs, 72); return (x) => w[Math.round(x / 3)]; };
+  const twice = wide([-90, 60], [150, Infinity]), thin = twice(105); assert.ok(thin < 24); assert.deepEqual([0, 60, 150, 300].map(twice), [72, 72, 72, 72]); assert.ok(twice(75) < 72 && twice(75) > thin);
+  assert.ok(wide([100.2, 100.9])(99) > 66); // shorter than a step
+  const past = wide([-90, -10]); assert.ok(past(0) > thin && past(0) < 72); assert.equal(past(60), thin); // over before the line begins
 });
 
 test('a lane has room for its labels, and the open one takes what is free', () => {
