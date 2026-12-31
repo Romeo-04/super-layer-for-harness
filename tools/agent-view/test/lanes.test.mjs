@@ -132,6 +132,8 @@ test('the name of a helper stands where nothing else is', () => {
   assert.deepEqual(seats(run('a', 100, 160, 80), run('b', 240, 300, 80)), { a: 'before', b: 'after' }, 'another run is in the way');
   assert.deepEqual(seats(run('a', 100, 160, 80), run('b', 180, 240, 70), run('c', 330, 590, 80)), { a: 'before', b: 'after' }, 'a name is in the way');
   assert.deepEqual(seats(run('short', 150, 200, 120), run('long', 50, 500, 30)), { short: 'after', long: 'before' }, 'a line to a lower row is in the way');
+  assert.deepEqual(seats(run('short', 150, 200, 60), run('long', 76, 500, 30)), { short: 'after', long: 'before' }, 'a line is wide: its edge covers what stands close to its middle');
+  assert.deepEqual(seats(run('a', 100, 160, 80), run('b', 252, 320, 80)), { a: 'before', b: 'after' }, 'too near to the line before it on its row');
   assert.deepEqual(seats(run('late', 560, 600, 90, true), run('early', 480, 600, 90, true)), { early: 'before' }, 'no name covers the line of an earlier one');
 });
 

@@ -125,12 +125,12 @@ export function rowsFor(runs, gap) {
 }
 
 // Where the name of each helper stands: before its run, or after it. A name never covers another run or name on its row,
-// nor a line that goes further down. runs: with wide, the width of the name. pad: the room between a run and its name.
+// nor a line that goes further down. runs: with wide, the width of the name. pad: the room between a line and a name.
 export function seatsFor(runs, rows, { left, right, pad }) {
   const seats = new Map(), names = [];
   for (const r of runs) {
     const row = rows.get(r.id), clear = (a, b) => a >= left && b <= right && names.every((n) => n.row !== row || b < n.a || a > n.b)
-      && runs.every((o) => o === r || rows.get(o.id) < row || (rows.get(o.id) === row ? b < o.x0 || a > o.x1 : ![o.x0, o.runs ? NaN : o.x1].some((x) => x > a && x < b)));
+      && runs.every((o) => o === r || rows.get(o.id) < row || (rows.get(o.id) === row ? b <= o.x0 - pad || a >= o.x1 + pad : ![o.x0, o.runs ? NaN : o.x1].some((x) => x > a - pad && x < b + pad)));
     const seat = [['before', r.x0 - pad - r.wide], ['after', r.x1 + pad]].find(([, a]) => clear(a, a + r.wide));
     if (seat) { names.push({ row, a: seat[1], b: seat[1] + r.wide }); seats.set(r.id, seat[0]); }
   }
