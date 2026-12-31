@@ -40,8 +40,8 @@ export function stage({ pick, begin = 'first', quick = false }) {
     // finished steps, the first ones folded into one row
     if (packUp) {
       const foldY = y; y += ROW;
-      for (let i = 0; i < packUp; i++) openUp ? row(`s${i}`, 10 * i + 10) : spots.push({ key: `s${i}`, y: foldY, z: 10 * i + 10, tall: 0 });
       spots.push({ key: 'before', y: foldY, z: openUp ? 5 : 10 * packUp + 5, tall: ROW, count: packUp });
+      for (let i = 0; i < packUp; i++) openUp ? row(`s${i}`, 10 * i + 10) : spots.push({ key: `s${i}`, y: foldY, z: 10 * i + 10, tall: 0 });
     }
     for (let i = packUp; i < above; i++) row(`s${i}`, 10 * i + 10);
     const openSpot = { key: openAt < 0 ? 'solo' : openAt === n ? 'end' : `s${openAt}`, y, z: openAt < 0 ? 10 : 10 * openAt + 10, open: true };
@@ -67,6 +67,17 @@ export function stage({ pick, begin = 'first', quick = false }) {
     const el = h('li', { class: 'band' }), b = { key, el, y: null, row: h('div', { class: 'slot' }), flood: h('i', { class: 'flood' }) };
     el.append(b.flood, b.row); list.append(el); bands.set(key, b);
     return b;
+  }
+  // Tab and a screen reader meet the bands in the order of the screen: a new one goes in front of the one that follows
+  // it. One that is there already is moved only by a browser that lets its slide run on (a helper follows the open step).
+  function inOrder(spots) {
+    let next = null;
+    for (const { key } of spots.toReversed()) {
+      const { el, y } = bands.get(key) ?? band(key);
+      if (y == null) list.insertBefore(el, next);
+      else if (next && el.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_PRECEDING) list.moveBefore?.(el, next);
+      next = el;
+    }
   }
   const track = () => h('i', { class: 'track' });
   const press = (fn) => (e) => fn(e.detail === 0); // a click made by a key has no detail: then nothing should move
@@ -193,8 +204,9 @@ export function stage({ pick, begin = 'first', quick = false }) {
     if (forward && old?.open && !stay) explode(old, was);
 
     if (stay || how === 'first') root.classList.add('still');
+    inOrder(place.spots);
     for (const s of place.spots) {
-      const x = bands.get(s.key) ?? band(s.key), isNew = x.y == null, i = s.key[0] === 's' && s.key !== 'solo' ? Number(s.key.slice(1)) : null;
+      const x = bands.get(s.key), isNew = x.y == null, i = s.key[0] === 's' && s.key !== 'solo' ? Number(s.key.slice(1)) : null;
       if (i != null) { if (!s.open) stepRow(x, i); }
       else if (s.key === 'end' && !s.open) endRow(x);
       else if (s.key === 'before' || s.key === 'after') foldRow(x, s.key === 'before', s.count);
