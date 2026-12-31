@@ -33,7 +33,7 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
     for (const home of all) for (const n of await list(path.join(home, 'sessions'))) {
       const s = /^\d+\.json$/.test(n) && await json(path.join(home, 'sessions', n));
       if (!s?.sessionId) continue;
-      const derived = s.nameSource === 'derived', entry = { on: isRunning(s.pid), busy: s.status === 'busy', name: derived ? undefined : s.name, spare: s.name, cwd: s.cwd, started: s.startedAt, at: s.updatedAt ?? 0 };
+      const derived = s.nameSource === 'derived', entry = { on: isRunning(s.pid), busy: s.status === 'busy', since: s.statusUpdatedAt, name: derived ? undefined : s.name, spare: s.name, cwd: s.cwd, started: s.startedAt, at: s.updatedAt ?? 0 };
       if (!live.has(s.sessionId) || better(entry, live.get(s.sessionId))) live.set(s.sessionId, entry);
     }
     return live;
@@ -53,7 +53,7 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
   }
 
   // ---- One agent -------------------------------------------------------------------------------------
-  async function agent(f, { status, name, spare, cwd = f.cwd ?? '', started, ...rest }) {
+  async function agent(f, { status, name, spare, cwd = f.cwd ?? '', started, since, ...rest }) {
     const working = status === 'working' || status === 'needs', live = working || status === 'idle', now = Date.now(), p = project(cwd, working), open = [...f.open.values()].at(-1), plan = await planFor(f, rest.parent);
     // An agent that stopped leaves actions without an end: they ended with it.
     const act = ({ ask, ...a }) => a.end || working || (a.behind && live) ? a : { ...a, end: f.last };
@@ -68,7 +68,8 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
       hold: (status === 'working' && /^(Edit|Write|NotebookEdit)$/.test(open?.tool) && now - open.t > 15e3) || undefined,
       waits: live ? [...f.behind.values()].filter((a) => a.kind !== 'delegate').length || undefined : undefined,
       touch: f.touch, files: used.sort((a, b) => !!b.edits - !!a.edits || b.last - a.last).slice(0, 40).map((x) => ({ ...x, ...inGit(p, x.path) })),
-      spans: f.spans.filter((s) => now - s[1] < recent), started: Math.min(f.first ?? now, started ?? now), last: f.last,
+      // since: it is busy again, and the message that did it is not in the transcript yet.
+      spans: [...f.spans, ...(working && !f.turn && since > (f.spans.at(-1)?.[1] ?? 0) ? [[since, since]] : [])].filter((s) => now - s[1] < recent), started: Math.min(f.first ?? now, started ?? now), last: f.last,
       harness: { rules: f.rules.size ? [...f.rules].map(([at, scope]) => ({ path: at, scope })) : p.rules ?? [], skills: byUse(f.skills), servers: byUse(f.servers), tools: byUse(f.tools), checks: { ...f.checks }, files: { changed, read: used.length - changed }, hooks: [...f.hooks].map(([event, n]) => ({ event, ...n })) },
     };
   }
@@ -99,7 +100,7 @@ export function watcher({ from, recent = 12 * HOUR, most = 24, isRunning = alive
     if (!f.acts.length && !f.request) return { mtime, at: Date.now(), settled: true, agents: [] }; // opened and closed, nothing done
     // Without an entry in the register, a session counts as working while its file still grows.
     const status = s?.on ? asks ? 'needs' : s.busy && (f.open.size || quiet < 30 * MIN) ? 'working' : 'idle' : !s && !f.over && quiet < 90e3 ? 'working' : 'closed';
-    const { settled, ...main } = await agent(f, { id, kind: 'main', status, name: s?.name, spare: s?.spare, cwd: s?.cwd, started: s?.started });
+    const { settled, ...main } = await agent(f, { id, kind: 'main', status, name: s?.name, spare: s?.spare, cwd: s?.cwd, started: s?.started, since: s?.since });
     const helpers = await helpersOf(path.join(dir, id, 'subagents'), id, f, status === 'closed');
     return { mtime, at: Date.now(), settled: status === 'closed' && settled && helpers.every((x) => x.settled), agents: [main, ...helpers.map(({ settled: _, ...x }) => x)] };
   }

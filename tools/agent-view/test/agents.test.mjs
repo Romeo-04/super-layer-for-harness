@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { watcher } from '../read/agents.mjs';
-import { call, lines, madeUpHome, result, says, user } from './made-up.mjs';
+import { NOW, call, lines, madeUpHome, result, says, user } from './made-up.mjs';
 
 const RUNS = 100, GONE = 999, isRunning = (pid) => pid === RUNS;
 const look = async (t, sessions, more = []) => {
@@ -51,6 +51,12 @@ test('a session that ended is not read again at every look, also when nothing wa
   assert.deepEqual([...new Set(await again())].sort(), ['empty.jsonl', 'ended.jsonl']);
   for (let n = 0; n < 40 && (await again()).length; n++) await new Promise((r) => setTimeout(r, 50)); // git answers a moment later
   assert.deepEqual(await again(), []);
+});
+
+test('an agent counts its work from the moment it became busy, also before its message is in the transcript', async (t) => {
+  const records = [user(900, 'One'), says(600, 'Done')], of = async (since) => (await look(t, [{ id: 'main', pid: RUNS, status: 'busy', statusUpdatedAt: NOW - since * 1e3, records }])).agents[0].spans.map((s) => s.map((x) => Math.round((NOW - x) / 1e3)));
+  assert.deepEqual(await of(4), [[900, 600], [4, 4]]);
+  assert.deepEqual(await of(900), [[900, 600]], 'it has only just stopped');
 });
 
 test('a helper stands under the agent that started it', async (t) => {
