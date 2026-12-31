@@ -87,6 +87,7 @@ test('an issue is a number, a number with a title, or an address', () => {
   assert.deepEqual(issueIn('42'), { number: '42', title: undefined });
   assert.deepEqual(issueIn('#42: Two people hold one seat'), { number: '42', title: 'Two people hold one seat' });
   assert.equal(issueIn('https://example.test/o/r/issues/42').number, '42');
+  assert.deepEqual(['(#42) Two people', '#42 (Two people)', '#42 (Two) people'].map((s) => issueIn(s).title), ['Two people', 'Two people', '(Two) people']);
   assert.equal(issueIn('none yet'), undefined);
 });
 

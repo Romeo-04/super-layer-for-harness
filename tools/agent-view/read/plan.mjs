@@ -65,8 +65,8 @@ const items = (text) => (text.match(/^\s{0,3}(?:[-*+]|\d+[.)])\s+.+$/gm) ?? []).
 
 // "42", "#42 Two people hold one seat" and an address that ends in /issues/42 all name issue 42.
 export function issueIn(text) {
-  const hit = /(?:#|\/(?:issues|pull)\/|^\s*)(\d{1,7})\b[\s:,.()-]*(.*)$/.exec(text ?? '');
-  return hit ? { number: hit[1], title: hit[2].replace(/^https?:\S+/, '').trim() || undefined } : undefined;
+  const hit = /(?:#|\/(?:issues|pull)\/|^\s*)(\d{1,7})\b[\s:,.)-]*(.*)$/.exec(text ?? '');
+  return hit ? { number: hit[1], title: hit[2].replace(/^https?:\S+/, '').replace(/^\((.*)\)$/, '$1').trim() || undefined } : undefined;
 }
 
 // text: the progress file. planText: the plan file, for a ledger.
