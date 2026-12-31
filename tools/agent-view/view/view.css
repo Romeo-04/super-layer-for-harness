@@ -142,7 +142,7 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .self .words { position: relative; left: 0; top: 0; z-index: 2; }
 .ways { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 16px; font-size: 13px; line-height: 20px; }
 .heart { position: absolute; z-index: 2; display: grid; justify-items: center; transform: translate(-50%, -50%); font-size: 15px; white-space: nowrap; }
-.heart b { font-weight: 400; } .heart strong { font-size: 24px; line-height: 28px; } .heart[data-size="small"] span span { display: none; } .heart[data-size="small"] { font-size: 13px; line-height: 18px; } .heart[data-size="small"] strong { font-size: 15px; line-height: 20px; }
+.heart b { font-weight: 400; } .heart strong { font-size: 24px; line-height: 28px; max-width: calc(var(--loop) * 0.86 - var(--line) * 1.72); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: normal; text-align: center; text-wrap: balance; } .heart[data-size="small"] span span { display: none; } .heart[data-size="small"] { font-size: 13px; line-height: 18px; } .heart[data-size="small"] strong { font-size: 15px; line-height: 20px; }
 .map:not([data-stacked]) .in { grid-template-columns: repeat(2, auto); justify-content: start; column-gap: 24px; } .map .in > :is(.parent, h1, .about) { grid-column: 1 / -1; }
 /* A low window: the parts keep their numbers and drop the line that explains them. */
 [data-low] .uses .field { padding-block: 8px; } [data-low] :is(.uses, [data-part="rules"]) .note { display: none; }
