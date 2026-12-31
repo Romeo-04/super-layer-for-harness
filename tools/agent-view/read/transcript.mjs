@@ -188,8 +188,9 @@ function ended(f, text, t) {
 
 // ---- The code that changed -------------------------------------------------------------------------
 const SECRET_FILE = /(^|\/)(\.env[^/]*|[^/]*(credentials?|secrets?)[^/]*|[^/]+\.(pem|key|pfx|p12)|id_(rsa|ed25519)[^/]*)$/i;
-const SECRET = /\b(sk-[\w-]{16,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abp]-[\w-]{10,}|eyJ[\w-]{20,}\.[\w-]+\.[\w-]+|npg_\w{8,})/g;
-const safe = (line) => line.slice(0, 200).replace(SECRET, '(hidden)');
+const SECRET = /\b(sk-[\w-]{16,}|[rs]k_(?:live|test)_\w{16,}|whsec_\w{16,}|sb_secret_[\w-]{10,}|AIza[\w-]{30,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abeprs]-[\w-]{10,}|eyJ[\w-]{20,}\.[\w-]+\.[\w-]+|npg_\w{8,})|(?<=:\/\/[^\s:@/]*:)[^\s@/]+(?=@)/g; // the last one: a password inside an address
+// Hidden first and cut after it, or the beginning of a key at the end of a long line would stay.
+const safe = (line) => line.slice(0, 5000).replace(SECRET, '(hidden)').slice(0, 200);
 
 function changed(f, r, act, t) {
   if (!r || typeof r !== 'object') return;

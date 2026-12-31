@@ -34,6 +34,10 @@ test('secrets do not reach the page', async () => {
   const key = `sk-${'a1B2'.repeat(8)}`;
   const f = await read(call(9, 'a', 'Edit', { file_path: '/work/a.ts' }), result(8, 'a', edit([], [`const key = "${key}"`])));
   assert.deepEqual(f.touch.lines, ['+const key = "(hidden)"']);
+  // Also a key that the end of a long line would cut in two, and a password inside an address.
+  const wide = await read(call(9, 'a', 'Edit', { file_path: '/work/a.ts' }), result(8, 'a', edit([], [`${' '.repeat(190)}${key}`, `db: "postgres://ferry:${'swim'}ming@db.example/calendar"`])));
+  assert.equal(wide.touch.lines[0], `+${' '.repeat(190)}(hidden)`);
+  assert.equal(wide.touch.lines[1], '+db: "postgres://ferry:(hidden)@db.example/calendar"');
   for (const name of ['.env', '.env.local', 'credentials.json', 'server.pem']) {
     const g = await read(call(9, 'a', 'Write', { file_path: `/work/${name}` }), result(8, 'a', { type: 'create', content: 'PASSWORD=hello', structuredPatch: [] }));
     assert.deepEqual([g.touch.lines, g.touch.hidden], [[], true], name);
