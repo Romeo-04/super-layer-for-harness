@@ -14,6 +14,7 @@ export function side(host) {
   const fileList = files.add(h('ul')), feed = acts.add(h('ol', { class: 'feed' })), noteList = notes.add(h('ul'));
   const nothing = h('section', { class: 'nothing' }, h('p', {}, 'No files and no actions so far.'));
   host.replaceChildren(nothing, change.el, files.el, acts.el, notes.el);
+  host.hidden = true; // until an agent is there
   let agent, drawn = '';
 
   function showChange(a, still) {
