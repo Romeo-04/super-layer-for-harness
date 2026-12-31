@@ -35,7 +35,7 @@ export function wordBlock() {
   return {
     el, title, of,
     forget() { what = said = null; }, // the next words come without a change of their own
-    fill(t, narrow) {
+    fill(t, small) {
       put(title, t.title); put(of, t.of ?? '');
       if (what !== t.now || sign !== t.icon) {
         const fresh = what != null && !calm();
@@ -48,8 +48,8 @@ export function wordBlock() {
       items.hidden = !list.length; items.classList.toggle('options', !!t.options);
       if (said !== (t.says ?? '')) { const fresh = said != null && !calm(); said = t.says ?? ''; says.textContent = said; if (fresh) says.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: CSS.out }); }
       // The biggest size that keeps the title to a few lines.
-      const key = `${t.title} ${el.clientWidth}`;
-      if (sized !== key) { sized = key; for (const [size, lines] of narrow ? [['big', 3], ['mid', 5], ['low', 99]] : [['huge', 3], ['big', 4], ['mid', 5], ['low', 99]]) { title.dataset.size = size; if (Math.round(title.offsetHeight / parseFloat(getComputedStyle(title).lineHeight)) <= lines && title.scrollWidth <= title.clientWidth + 1) break; } }
+      const key = `${t.title} ${el.clientWidth} ${small}`;
+      if (sized !== key) { sized = key; for (const [size, lines] of small ? [['big', 3], ['mid', 5], ['low', 99]] : [['huge', 3], ['big', 4], ['mid', 5], ['low', 99]]) { title.dataset.size = size; if (Math.round(title.offsetHeight / parseFloat(getComputedStyle(title).lineHeight)) <= lines && title.scrollWidth <= title.clientWidth + 1) break; } }
     },
     enter(wait) {
       [title, now, items, says, of].forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: wait + i * 50, easing: CSS.out, fill: 'backwards' }));

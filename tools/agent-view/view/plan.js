@@ -160,7 +160,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     const turned = o.wall && o.wall !== look.wall; // the same step, on another wall: it asks something, or goes on
     if (turned) w.forget();
     o.wall = look.wall;
-    w.fill(t, narrow);
+    w.fill(t, narrow || (beside && H < 700));
     // "Step 4 of 7" stands on the ground, left of the figure. Without room there, it follows the words.
     w.of.hidden = !t.of; w.of.className = 'of ground'; w.of.style.maxWidth = '';
     if (!beside && t.of) {
@@ -168,9 +168,9 @@ export function stage({ pick, begin = 'first', quick = false }) {
       w.of.style.maxWidth = `${Math.max(0, free)}px`;
       if (w.of.scrollWidth > free) { w.of.className = 'of'; w.of.style.maxWidth = ''; }
     }
-    // The words set how low the ground can be.
-    const wordsTall = w.el.offsetHeight + 28, guess = scaleFor(t.figure, W, 440, beside) * RIBBON;
-    const least = !beside ? Math.max(narrow ? 480 : 640, wordsTall + (narrow ? 300 : 420)) : Math.max(H < 760 ? 360 : 420, wordsTall + 28 + guess + 26);
+    // The words set how low the ground can be, and "Step 4 of 7" needs its own room above it.
+    const wordsTall = w.el.offsetHeight + 28, guess = scaleFor(t.figure, W, 440, beside) * RIBBON, count = w.of.classList.contains('ground') ? w.of.offsetHeight + 32 : 0;
+    const least = !beside ? Math.max(narrow ? 480 : 640, wordsTall + (narrow ? 300 : 420)) : Math.max(H < 760 ? 360 : 420, wordsTall + 54 + guess + count);
     const place = arrange(m, head.tall, least), scale = scaleFor(t.figure, W, beside ? place.open.tall : Math.min(narrow ? 306 : 900, place.open.tall - wordsTall), beside), line = Math.round(scale * RIBBON);
     sheet.style.height = `${place.total}px`;
     dress(root, { '--line': `${line}px`, '--mid': `${EDGE + line / 2}px` });
