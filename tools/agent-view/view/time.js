@@ -214,16 +214,19 @@ export function timeline({ pick, begin = 'first', quick = false }) {
     // A label ends where the upper edge of the line comes up to its row.
     // A number that changes its place goes away where it was, and comes back where it belongs.
     const shown = mix < 0.7 ? l.old : l.goal, near = l.open ? 40 : 32;
-    const edge = (y) => { const i = points.findIndex((p, j) => p.y - p.ny * widths[j] / 2 < y + 9); return i < 0 ? right - 34 : points[i].x - points[i].nx * widths[i] / 2 - 8; };
+    const edge = (y) => { const i = points.findIndex((p, j) => p.y - p.ny * widths[j] / 2 < y + 9); return Math.min(right - 34, i < 0 ? right : points[i].x - points[i].nx * widths[i] / 2 - 8); };
     for (const p of l.points) {
       let { x, y } = p, off = false, mute = false, stop, high;
       if (p.k) { off = mute = p.grown < 0.6; stop = p.seat === 'after' ? p.x1 + p.pad : p.x0 - p.pad; }
       else if (p.act) { x = xOf(p.act.t); y = ground; stop = x - 8; high = ground - line / 2 - p.up; off = mute = x > nib.x; }
       else if (p.done) {
-        // On the line its number stands on the climb that reaches its level.
-        const spot = spotOf(p.level, shown), rise = riseOf(l.goal, p.level), t = spot === 'line' ? riseOf(shown, p.level) ?? rise : undefined, i = whole.points.findIndex((q) => q.x > xOf(t) - 2.5 * line && q.y <= yOf(p.level) + 1);
-        y = yOf(p.level); x = spot === 'line' ? whole.points[i]?.x ?? right : spot === 'front' ? x0 - 22 : Math.max(x0 + 2, left) + 13; stop = spot === 'line' ? edge(y) : x - 21;
-        off = p.gone || !spot || spot !== spotOf(p.level, l.goal) || (spot === 'line' && (t !== rise || i < 0 || i > count)); mute = off || spot === 'start';
+        // On the line its number stands on the climb that reaches its level, however high that climb is at this moment. Its
+        // name stands on its row all the time, so the name of a step that was only just done makes room for the line.
+        const spot = spotOf(p.level, shown), rise = riseOf(l.goal, p.level), t = spot === 'line' ? riseOf(shown, p.level) ?? rise : undefined, here = xOf(t);
+        high = yOf(p.level); y = t ? Math.max(high, yAt(here + 1)) : high;
+        const i = whole.points.findIndex((q) => q.x > here - 2.5 * line && q.y <= y + 1);
+        x = spot === 'line' ? whole.points[i]?.x ?? right : spot === 'front' ? x0 - 22 : Math.max(x0 + 2, left) + 13; stop = spot === 'line' ? edge(high) : x - 21;
+        mute = p.gone || !spot || spot !== spotOf(p.level, l.goal) || (spot === 'line' && t !== rise); off = mute || (spot === 'line' && (i < 0 || i > count || y > high + row / 2)); mute ||= spot === 'start' || (spot === 'line' && grown < 1 && i > count);
       }
       else { x = right; y = yOf(p.level); off = mute = grown < 1; stop = right - 34; }
       if (!p.k && !p.act && Math.hypot(x - nib.x, y - nib.y) < near) off = true; // the badge stands there
