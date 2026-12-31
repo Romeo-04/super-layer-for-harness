@@ -143,9 +143,12 @@ Nothing here is ever disabled, because the page changes nothing.
 | A number flies apart | 900 ms. At the end of the plan 1500 ms | |
 | The ring of a running action | One turn in 1.1 s | linear |
 
-Only `transform`, `opacity` and `clip-path` move. The one exception is the height of the boxes on the Map:
-they share a column, and with a transform there would be gaps between them and a line that ends beside its
-box. It happens only when a text gets one line more or less.
+Only `transform`, `opacity` and `clip-path` move, with two exceptions. Both are heights:
+
+- The boxes on the Map share a column. With a transform there would be gaps between them, and a line that
+  ends beside its box. It happens only when a text gets one line more or less.
+- On a phone the page goes on below the Plan. The end of its sheet comes along with the last row, and the
+  panel below comes along with it.
 
 ## Rules
 
