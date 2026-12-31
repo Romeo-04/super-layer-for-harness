@@ -161,7 +161,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     const turned = o.wall && o.wall !== look.wall; // the same step, on another wall: it asks something, or goes on
     if (turned) w.forget();
     o.wall = look.wall;
-    w.fill(t, narrow || (beside && H < 700));
+    w.fill(t, narrow || (beside && H < 700), stay);
     // "Step 4 of 7" stands on the ground, left of the figure. Without room there, it follows the words.
     w.of.hidden = !t.of; w.of.className = 'of ground'; w.of.style.maxWidth = '';
     if (!beside && t.of) {

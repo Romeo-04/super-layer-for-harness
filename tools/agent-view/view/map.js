@@ -107,7 +107,7 @@ export function map({ pick, begin = 'first', quick = false }) {
     for (const f of fields) fill(f, all[f.key], still || first);
     dress(self, { '--ink': next.ink, '--on': next.wall }); dress(mark.el, { '--ink': next.ink, '--on': next.wall });
     if (look && look.wall !== next.wall) words.forget();
-    words.fill(t, stacked);
+    words.fill(t, stacked, still, ...(stacked ? [] : [ways])); // in one column they stand on the ground of the middle
     if (said && said !== t.title && !still && !first) words.title.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: CSS.out });
     sync(ways, manner(agent), (x) => x, (x) => h('li', {}, x));
     put(model, modelName(agent.model)); put(load, agent.context ? `${Math.round(agent.context / 1e3)}k tokens` : ''); load.parentNode.hidden = !agent.context; heart.dataset.size = q * 2 - line > 150 ? 'big' : 'small';
