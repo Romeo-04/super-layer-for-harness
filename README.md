@@ -43,7 +43,8 @@ file.
 | `adapters/chatgpt.md` | How each step maps to ChatGPT or Codex. |
 | `tools/ui-check.mjs` | Measures a page in Chrome or Edge and lists its faults. Needs Node 22 and nothing else. |
 | `tools/ui-probe.js` | The same measurement, to run inside a page behind a login. |
-| `tools/agent-view/` | The agent view. Needs Node 22 and nothing else. |
+| `tools/agent-view/` | The agent view. Needs Node 22 and nothing else. Its look is in its `DESIGN.md`. |
+| `docs/architecture/agent-view.md` | How the agent view works, with diagrams and the trace of one change. |
 | `skills/` | The five Claude Code skills. Each one only points at a file above. |
 | `vendor/` | Guides copied from other people, with their licences. |
 | `SOURCES.md` | Who each practice came from. |
