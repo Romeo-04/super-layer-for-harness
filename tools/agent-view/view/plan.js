@@ -2,7 +2,7 @@
 // Every band is as tall as the whole stage and only ever moves up or down; a later band covers an earlier one.
 import { RIBBON, fit, ribbon, stroke } from './line.js';
 import { EDGE, board, leftOf, scaleFor } from './board.js';
-import { doneWall, paintOf, softOn, todoInk, todoWall } from './paint.js';
+import { doneWall, lookOf, paintOf, softOn, todoInk, todoWall } from './paint.js';
 import { CSS, HAND, burst, calm, clock } from './motion.js';
 import { STATUS, allDone, brief, doing, dress, h, headline, icon, isLive, many, put, say, short, standing, stepsOf, took } from './parts.js';
 import { headOf, telling, wordBlock } from './words.js';
@@ -104,12 +104,9 @@ export function stage({ pick, begin = 'first', quick = false }) {
   }
 
   // ---- The open band --------------------------------------------------------------------------------
-  function lookOf(m) {
+  function lookAt(m) {
     const p = paintOf(agent);
-    if (typeof m.open === 'number' && m.open !== m.live) return { stripes: p.stripes, wall: doneWall(p, m.open, m.steps.length), ink: '#FFFFFF' };
-    if (agent.status === 'needs') return p.ask;
-    if (agent.status === 'closed') return { stripes: p.stripes, wall: p.deep, ink: '#FFFFFF' };
-    return { stripes: p.stripes, wall: p.hot, ink: p.ink };
+    return typeof m.open === 'number' && m.open !== m.live ? { stripes: p.stripes, wall: doneWall(p, m.open, m.steps.length), ink: '#FFFFFF' } : lookOf(agent);
   }
 
   function words(m) {
@@ -147,7 +144,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     if (!agent || !W) return;
     const was = model, narrow = W < 560, paint = paintOf(agent), night = dark.matches;
     model = read();
-    const m = model, look = lookOf(m), n = m.steps.length, t = words(m), stay = how === 'still' || calm();
+    const m = model, look = lookAt(m), n = m.steps.length, t = words(m), stay = how === 'still' || calm();
     const left = narrow ? 68 : W >= 1000 ? 136 : 104;
     root.toggleAttribute('data-narrow', narrow);
     dress(root, { '--text': `${left}px`, '--deep': paint.deep, '--hot': paint.hot, '--on-hot': paint.ink, '--s0': paint.stripes[0], '--s1': paint.stripes[1], '--s2': paint.stripes[2] });
@@ -251,7 +248,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
   function explode(b, was) {
     const p = b.open.brush.pieces();
     if (!p) return;
-    sparks(p.list.map((q) => ({ ...q, y: q.y + b.y })), { x: p.x, y: p.y + b.y }, { reach: Math.min(W, 900) * 0.36, stripes: lookOf(was).stripes });
+    sparks(p.list.map((q) => ({ ...q, y: q.y + b.y })), { x: p.x, y: p.y + b.y }, { reach: Math.min(W, 900) * 0.36, stripes: lookAt(was).stripes });
     queueMicrotask(() => b.row.querySelector('.mark')?.animate([{ transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1.18)', opacity: 1, offset: 0.55 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }], { duration: 340, delay: 90, easing: CSS.out, fill: 'backwards' }));
   }
   // Everything is done: the tick fires from its tip, and a wave runs up through the finished steps.

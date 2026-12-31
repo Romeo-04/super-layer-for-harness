@@ -44,6 +44,11 @@ export const softOn = (wall, ink) => mix(wall, ink, 0.86);
 // Every agent gets its own paint when it first appears, in the order above, and keeps it. A paint is used again only
 // when none is free. The reader hands them out, so every page shows the same colours.
 export const paintOf = (agent) => PAINTS[(agent?.paint ?? 0) % PAINTS.length];
+// The wall an agent stands on, with its text and its line: hot, light when it needs you, dark when it is closed.
+export function lookOf(agent) {
+  const { hot, ink, deep, stripes, ask } = paintOf(agent);
+  return agent.status === 'needs' ? ask : agent.status === 'closed' ? { stripes, wall: deep, ink: '#FFFFFF' } : { stripes, wall: hot, ink };
+}
 export function painter() {
   const given = new Map();
   return (agents) => {
