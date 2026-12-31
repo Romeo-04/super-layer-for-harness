@@ -12,7 +12,7 @@ const dark = matchMedia('(prefers-color-scheme: dark)');
 
 // begin: how it first appears, 'first' (its line writes the figure) or 'still'. quick: the line writes faster.
 export function stage({ pick, begin = 'first', quick = false }) {
-  const bands = new Map(), list = h('ol', { class: 'bands' }), sheet = h('div', { class: 'sheet' }, list), root = h('section', { class: 'stage', 'aria-label': 'Plan' }, sheet), news = h('p', { class: 'unseen', role: 'status' });
+  const bands = new Map(), gone = new Map(), list = h('ol', { class: 'bands' }), sheet = h('div', { class: 'sheet' }, list), root = h('section', { class: 'stage', 'aria-label': 'Plan' }, sheet), news = h('p', { class: 'unseen', role: 'status' });
   root.append(news);
   let W = 0, H = 0, agent, helpers = [], now = 0, model, looking = null, openUp = false, openDown = false, seen;
 
@@ -62,6 +62,8 @@ export function stage({ pick, begin = 'first', quick = false }) {
 
   // ---- Bands ----------------------------------------------------------------------------------------
   function band(key) {
+    const back = gone.get(key); // it is still on its way out: it turns round
+    if (back) { clearTimeout(back.gone); gone.delete(key); bands.set(key, back); return back; }
     const el = h('li', { class: 'band' }), b = { key, el, y: null, row: h('div', { class: 'slot' }), flood: h('i', { class: 'flood' }) };
     el.append(b.flood, b.row); list.append(el); bands.set(key, b);
     return b;
@@ -275,7 +277,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     if (stay) return x.el.remove();
     const next = place.spots.filter((q) => q.z > Number(x.el.style.zIndex)).sort((p, q) => p.z - q.z)[0];
     x.row.inert = true; x.el.style.transform = `translateY(${next ? next.y : place.total}px)`;
-    setTimeout(() => x.el.remove(), 540);
+    gone.set(x.key, x); x.gone = setTimeout(() => { gone.delete(x.key); x.el.remove(); }, 540);
   }
 
   // ---- The head, and small rows ---------------------------------------------------------------------
