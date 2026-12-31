@@ -190,7 +190,9 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .side .change { background: var(--deep); color: #FFFFFF; padding-bottom: 20px; }
 .file { display: grid; margin-bottom: 12px; overflow-wrap: anywhere; } .file strong { font-size: 24px; line-height: 28px; } .file span { font-size: 13px; line-height: 18px; opacity: 0.86; }
 .code { margin: 0 -24px; font: 13px/20px "Cascadia Mono", Consolas, ui-monospace, monospace; }
-.code div { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; padding: 3px 24px 3px 20px; } .code code { font: inherit; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.code div { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; padding: 4px 24px 4px 20px; }
+/* A long line of code goes on in the next row, a little to the right. */
+.code code { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 16px; text-indent: -16px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .code .gap { height: 8px; padding: 0; } .code .sign { text-align: center; } .code .in { background: var(--in-bg); color: var(--in-ink); } .code .out { background: var(--out-bg); color: var(--out-ink); }
 .rest { font-size: 13px; margin-top: 8px; }
 .files li { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; margin: 0 -24px; padding: 6px 24px; }
