@@ -58,8 +58,8 @@ main[data-wipe="open"] { overflow: clip; } main[data-wipe="away"] { overflow: vi
 .band { position: absolute; inset: 0; overflow: hidden; background: var(--wall); color: var(--ink); transition: transform 520ms var(--door); }
 .flood { position: absolute; inset: 0; opacity: 0; transition: opacity 200ms var(--out); }
 .band[data-open] .flood { opacity: 1; }
-.slot { position: relative; transition: opacity 160ms var(--out); }
-.band[data-open] > .slot { opacity: 0; } .band:not([data-open]) > .slot { z-index: 1; }
+.slot { position: relative; transition: opacity 160ms var(--out) 110ms; }
+.band[data-open] > .slot { opacity: 0; transition-delay: 0ms; } .band:not([data-open]) > .slot { z-index: 1; }
 .band[data-tucked] > .slot { visibility: hidden; }
 .still, .still * { transition: none !important; }
 

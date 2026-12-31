@@ -118,25 +118,33 @@ export function stage({ pick, begin = 'first', quick = false }) {
     return t.title ? t : { ...t, title, of: typeof m.open === 'number' ? `Step ${m.open + 1} of ${n}` : '' };
   }
 
+  // Opens a band and says whether it is a new one. A band that is still closing gets its words and its figure back.
   function openUpBand(b) {
-    if (b.open) return;
-    b.closing?.remove();
+    if (b.open) return false;
+    const { closing } = b; b.closing = null; clearTimeout(closing?.timer);
+    if (closing && !closing.shattered) {
+      // New fades from what is on the screen now: a running one that is turned round shows its end for a moment.
+      const words = closing.fades.map(({ effect: { target } }) => { const { opacity, transform } = getComputedStyle(target); return [target, { opacity, transform }]; });
+      closing.fades.forEach((a) => a.cancel());
+      words.forEach(([e, from]) => e.animate([from, { opacity: 1, transform: 'none' }], { duration: 200, easing: CSS.out }));
+      closing.el.querySelector('.badge').style.visibility = '';
+      b.open = closing; return false;
+    }
+    closing?.el.remove();
     const words = wordBlock(), brush = board();
     b.open = { el: h('div', { class: 'open' }, ...brush.nodes, words.el), words, brush };
     b.el.append(b.open.el);
+    return true;
   }
   // An open band becomes a row again. Its title folds into the row. Its line stays and slides away under the next band,
-  // unless the figure just flew apart.
+  // unless the figure just flew apart. The words go from where they are: they may still be coming in.
   function closeBand(b, quickly, shattered) {
     if (!b.open) return;
-    const { el, words } = b.open; b.open = null;
+    const o = b.open, { el, words } = o; b.open = null;
     if (quickly || calm()) return el.remove();
-    b.closing = el;
     el.querySelectorAll(shattered ? 'canvas, .badge' : '.badge').forEach((e) => { e.style.visibility = 'hidden'; });
-    setTimeout(() => el.remove(), shattered ? 210 : 540);
-    [...words.el.children].forEach((e) => e !== words.title && e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' }));
-    words.title.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-18px) scale(.42)' }], { duration: 200, easing: CSS.out, fill: 'forwards' });
-    b.row.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 110, fill: 'backwards' });
+    const fades = [...words.el.children].map((e) => e === words.title ? e.animate({ opacity: 0, transform: 'translateY(-18px) scale(.42)' }, { duration: 200, easing: CSS.out, fill: 'forwards' }) : e.animate({ opacity: 0 }, { duration: 90, fill: 'forwards' }));
+    b.closing = Object.assign(o, { shattered, fades, timer: setTimeout(() => { el.remove(); b.closing = null; }, shattered ? 210 : 540) });
   }
 
   // ---- Putting it together --------------------------------------------------------------------------
@@ -153,8 +161,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     fillHead(head);
 
     // The words stand beside the figure, or above it when the open band is taller than it is wide.
-    const openKey = m.open === 'solo' || m.open === 'end' ? m.open : `s${m.open}`, b = bands.get(openKey) ?? band(openKey), opening = !b.open;
-    openUpBand(b);
+    const openKey = m.open === 'solo' || m.open === 'end' ? m.open : `s${m.open}`, b = bands.get(openKey) ?? band(openKey), opening = openUpBand(b);
     const o = b.open, { words: w } = o, spare = H - head.tall - m.helpers.length * HELPER - Math.min(6, n) * ROW, beside = !narrow && H > 0 && spare < W * 0.95;
     w.el.style.width = `${Math.round(W * (beside ? widthRoom(t.figure, W) : 1) - left - (narrow ? 20 : 24))}px`;
     const fresh = opening || o.key !== `${t.figure}`; o.key = `${t.figure}`;
