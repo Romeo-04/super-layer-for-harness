@@ -1,6 +1,6 @@
 // The Plan view. The plan is a stack of sliding doors, one per step. The step the agent is on stands open.
 // Every band is as tall as the whole stage and only ever moves up or down; a later band covers an earlier one.
-import { RIBBON, fit, ribbon, stroke } from './line.js';
+import { RIBBON, fit, fits, ribbon, stroke } from './line.js';
 import { EDGE, board, leftOf, scaleFor } from './board.js';
 import { doneWall, lookOf, paintOf, softOn, todoInk, todoWall } from './paint.js';
 import { CSS, HAND, burst, calm, clock } from './motion.js';
@@ -338,7 +338,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
   const forkWide = (line) => Math.max(9, Math.floor(line / 15) * 3), forkX = (j, n, line) => EDGE + line - forkWide(line) / 2 - j * (forkWide(line) + 3) - Math.max(0, (line - n * (forkWide(line) + 3)) / 2);
   function drawFork(b, grow) {
     const line = parseFloat(root.style.getPropertyValue('--line')), canvas = b.row.querySelector('.fork'), key = `${line} ${b.fork.j} ${b.fork.of} ${b.fork.stripes}`;
-    if (b.drawn === key) return; b.drawn = key;
+    if (b.drawn === key && fits(canvas, 104, HELPER)) return; b.drawn = key;
     const ctx = fit(canvas, 104, HELPER), { j, of } = b.fork, lines = [];
     for (let q = of - 1; q >= j; q--) {
       const x = forkX(q, of, line), k = model.helpers[q];

@@ -3,7 +3,7 @@
 // a loop, and its end reaches into the part that is in use.
 import { badge, light, tile } from './board.js';
 import { TOLD, USES, contents, manner, means, partOf } from './harness.js';
-import { fit, pointAt, reach, ribbon, stroke, trace, way } from './line.js';
+import { fit, fits, pointAt, reach, ribbon, stroke, trace, way } from './line.js';
 import { CSS, DOOR, HAND, calm, clock } from './motion.js';
 import { doneWall, lookOf, paintOf, softOn, todoInk, todoWall } from './paint.js';
 import { STATUS, dress, h, headline, icon, isLive, modelName, put, span, sync } from './parts.js';
@@ -165,7 +165,7 @@ export function map({ pick, begin = 'first', quick = false }) {
     const box = parts.getBoundingClientRect(), at = (e) => { const r = e.getBoundingClientRect(); return { left: Math.round(r.left - box.left), right: Math.round(r.right - box.left), top: Math.round(r.top - box.top), bottom: Math.round(r.bottom - box.top) }; };
     for (const f of fields) { f.box = at(f.el); const l = at(f.label); f.at = { x: told.includes(f) ? (stacked ? l.left - 12 : l.right + 14) : stacked ? 16 + line / 2 : f.box.left + 32, y: Math.round((l.top + l.bottom) / 2) }; }
     const me = at(self), size = { w: Math.round(box.width), tall: Math.round(box.height) }, key = JSON.stringify([size, me, line, q, stacked, fields.map((f) => [f.at, f.box])]);
-    if (key === made) return false; made = key;
+    if (key === made && fits(canvas, size.w, size.tall)) return false; made = key;
     for (const f of fields) dress(f.el, { '--px': `${f.at.x - f.box.left}px`, '--py': `${f.at.y - f.box.top}px` });
     const g = (stacked ? down : across)({ me, told: told.map((f) => f.at), line, q });
     geo = { ...g, me, line, told: g.told.map((s) => ({ ...s, ...trace(s.path) })), body: stroke(g.main) };
@@ -173,7 +173,7 @@ export function map({ pick, begin = 'first', quick = false }) {
     for (const s of geo.told) s.start = geo.longest - s.length; // all strands arrive at the same time, and then the line goes on
     geo.body.start = geo.longest;
     dress(heart, { left: `${g.heart.x - me.left}px`, top: `${g.heart.y - me.top}px` });
-    if (canvas.clientWidth !== size.w || canvas.clientHeight !== size.tall) ctx = fit(canvas, size.w, size.tall);
+    if (!fits(canvas, size.w, size.tall)) ctx = fit(canvas, size.w, size.tall);
     return true;
   }
 

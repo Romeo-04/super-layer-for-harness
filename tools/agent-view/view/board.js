@@ -1,6 +1,6 @@
 // The writer. It owns the canvas in an open band: the line comes down from the steps above, runs along the ground and
 // writes one figure. A round badge rides on its tip and shows what the agent is doing.
-import { RIBBON, fit, place, pointAt, reach, ribbon, stroke, tip, way, widthOf, write } from './line.js';
+import { RIBBON, fit, fits, place, pointAt, reach, ribbon, stroke, tip, way, widthOf, write } from './line.js';
 import { CSS, DOOR, HAND, EVEN, OUT, calm, clock } from './motion.js';
 import { paintOf } from './paint.js';
 import { figure as figureOf, h, icon } from './parts.js';
@@ -100,7 +100,7 @@ export function board() {
   return {
     nodes: [canvas, mark.el],
     face: mark.face,
-    size(w, max) { if (w !== W || max !== tall) { W = w; tall = max; ctx = fit(canvas, w, max); time.set({}); } },
+    size(w, max) { if (fits(canvas, w, max)) return; W = w; tall = max; ctx = fit(canvas, w, max); time.set({}); },
     // Show a figure. how: 'jump' puts it there, 'write' writes it after a wait, 'change' takes the old one back first.
     // The promise says whether a new figure was written to its end.
     async show(next, how = 'jump', wait = 0, ms = 780) {
@@ -135,8 +135,8 @@ export function board() {
 // An agent's figure on a small tile. When the figure changes, its line writes the new one, so the eye catches it in a list too.
 export function tile(canvas, a, w, tall) {
   const fig = figureOf(a), paint = paintOf(a), look = a.status === 'needs' ? paint.ask : { stripes: paint.stripes, wall: a.status === 'closed' || a.status === 'done' ? paint.deep : paint.hot }, key = `${fig} ${look.wall}`;
-  if (canvas.dataset.drawn === key) return;
-  const first = !canvas.dataset.drawn; canvas.dataset.drawn = key; canvas.style.background = look.wall;
+  const same = canvas.dataset.drawn === key; if (same && fits(canvas, w, tall)) return;
+  const first = same || !canvas.dataset.drawn; canvas.dataset.drawn = key; canvas.style.background = look.wall;
   const ctx = fit(canvas, w, tall), room = widthOf(fig) + 21, scale = Math.min((tall - 8) / 140, (w - 6) / room), x = (w - room * scale) / 2 + 10.5 * scale, y = (tall - 140 * scale) / 2 + 10.5 * scale;
   const picture = place(fig, { x, y, scale, step: 0.6 });
   if (first || calm()) return write(ctx, picture, look);

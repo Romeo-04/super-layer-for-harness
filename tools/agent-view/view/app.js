@@ -154,4 +154,9 @@ async function madeUp() {
 readAddress(); addEventListener('hashchange', () => { readAddress(); if (state) draw(); });
 asked.has('demo') ? madeUp() : live();
 // Times go on between two messages, but not when nobody knows whether the agents still work.
-setInterval(() => { if (document.hidden || lost || !state || fixed != null) return; const now = nowIs(); shown?.s.tick(now); panel.tick(now); drawList(now); }, 1000);
+let pixels = devicePixelRatio;
+setInterval(() => {
+  if (document.hidden || lost || !state || fixed != null) return;
+  if (pixels !== devicePixelRatio) { pixels = devicePixelRatio; return draw(null, 'still'); } // after a zoom, or on another screen, every line is drawn again
+  const now = nowIs(); shown?.s.tick(now); panel.tick(now); drawList(now);
+}, 1000);

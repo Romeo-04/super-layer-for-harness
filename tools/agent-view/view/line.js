@@ -146,12 +146,15 @@ export function write(ctx, { strokes, width }, { stripes, wall }, shares = strok
   strokes.forEach((s, i) => shares[i] > 0 && ribbon(ctx, s, { width, stripes, wall }, shares[i], strokes.slice(0, i)));
 }
 
+const pixels = () => Math.min(3, globalThis.devicePixelRatio || 1);
 // A canvas sized for sharp lines on this screen.
 export function fit(canvas, w, h) {
-  const d = Math.min(3, globalThis.devicePixelRatio || 1);
+  const d = pixels();
   canvas.width = Math.round(w * d); canvas.height = Math.round(h * d);
   canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
   const ctx = canvas.getContext('2d');
   ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
   return ctx;
 }
+// Does it still have that size and the pixels of this screen? A zoom changes them, and so does another screen.
+export const fits = (canvas, w, h) => canvas.style.width === `${w}px` && canvas.style.height === `${h}px` && canvas.width === Math.round(w * pixels());

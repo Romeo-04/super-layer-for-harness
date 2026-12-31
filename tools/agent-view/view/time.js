@@ -3,7 +3,7 @@
 // Where things stand, and what to say about them, is in lanes.js.
 import { badge } from './board.js';
 import { RANGES, apart, bends, blend, climbOf, clockMarks, eventsOf, firstRange, flagsOf, gist, helperWords, lanesOf, older, rangeFor, rangeName, riseOf, roomFor, rootOf, rowsFor, seatsFor, shapeOf, stepWords, timeOf, whatAt } from './lanes.js';
-import { fit, pointAt, ribbon, stroke, trace, way } from './line.js';
+import { fit, fits, pointAt, ribbon, stroke, trace, way } from './line.js';
 import { CSS, DOOR, HAND, burst, calm, clock } from './motion.js';
 import { lookOf } from './paint.js';
 import { STATUS, doing, dress, h, headline, icon, isLive, many, put, say, stepsOf, sync } from './parts.js';
@@ -136,7 +136,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
       l.el.toggleAttribute('data-open', l.open); l.el.dataset.lines = l.lines; l.open ? l.call.setAttribute('aria-current', 'true') : l.call.removeAttribute('aria-current');
       l.mark.face(doing(l.agent), l.agent.status === 'working' && !!l.agent.now);
       const next = order[i + 1], seen = moving && !l.fresh ? (next ? at(next, 'top') ?? 0 : v.rest) - at(l, 'top') : 0; // until the next lane has slid over its end
-      const size = Math.ceil(Math.max(l.shape.tall, seen)); if (size !== l.size || l.wide !== W) { l.ctx = fit(l.canvas, W, size); l.size = size; l.wide = W; }
+      const size = Math.ceil(Math.max(l.shape.tall, seen)); if (!fits(l.canvas, W, size)) { l.ctx = fit(l.canvas, W, size); l.size = size; }
       for (const r of l.kids) {
         const to = l.rows.get(r.id), track = `${r.id} row`, grow = `${r.id} in`, known = v[grow] != null;
         if (!known || still) Object.assign(sets, { [track]: to, [grow]: still ? 1 : 0 }); else move(track, to, 420);

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAINTS, contrast, doneWall, todoWall, todoInk, softOn, painter, paintOf } from '../view/paint.js';
 import { modelName, span, sync } from '../view/parts.js';
-import { GLYPHS, RIBBON, TALL, WIDE, place, reach, widthOf } from '../view/line.js';
+import { GLYPHS, RIBBON, TALL, WIDE, fit, fits, place, reach, widthOf } from '../view/line.js';
 
 test('contrast agrees with the published examples', () => {
   assert.equal(contrast('#000000', '#FFFFFF'), 21);
@@ -33,6 +33,15 @@ for (const name of Object.keys(GLYPHS)) test(`the line for "${name}" stays smoot
 
 test('a stripe stays in its place when the wall turns light', () => {
   for (const { name, stripes, ask } of PAINTS) for (const c of ask.stripes.filter((c) => stripes.includes(c))) assert.equal(ask.stripes.indexOf(c), stripes.indexOf(c), `${name}: ${c}`);
+});
+
+test('a drawing is made again when the screen has other pixels, after a zoom or on another screen', (t) => {
+  t.after(() => { delete globalThis.devicePixelRatio; });
+  const canvas = { style: {}, getContext: () => ({ setTransform() {} }) };
+  assert.ok(!fits(canvas, 40, 20), 'a new canvas has no size yet');
+  fit(canvas, 40, 20); assert.ok(fits(canvas, 40, 20)); assert.ok(!fits(canvas, 41, 20));
+  globalThis.devicePixelRatio = 1.5; assert.ok(!fits(canvas, 40, 20));
+  fit(canvas, 40, 20); assert.deepEqual([canvas.width, canvas.height], [60, 30]); assert.ok(fits(canvas, 40, 20));
 });
 
 test('agents side by side never share a paint while there are enough', () => {
