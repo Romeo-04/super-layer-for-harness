@@ -21,7 +21,7 @@ export function clock(draw) {
     for (const [name, m] of Object.entries(moves)) {
       m.start ??= t + m.wait;
       const share = Math.min(1, Math.max(0, (t - m.start) / m.ms));
-      values[name] = m.from + (m.to - m.from) * m.ease(share);
+      values[name] = share < 1 ? m.from + (m.to - m.from) * m.ease(share) : m.to; // exactly there at the end
       if (share < 1) busy = true; else { delete moves[name]; m.done(true); }
     }
     draw(values);
