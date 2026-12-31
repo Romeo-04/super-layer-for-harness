@@ -44,19 +44,25 @@ export function clock(draw) {
   };
 }
 
-// Rows that change places slide to the new one, from where they are on the screen now. New rows drop in.
-export function glide(list, items, keyOf, still, change) {
-  const had = [...list.children];
-  if (still || calm() || !had.length || had.map((e) => e.dataset.key).join('\n') === items.map((x) => String(keyOf(x))).join('\n')) return change();
-  const was = new Map(had.map((e) => [e, e.getBoundingClientRect().top]));
+// Blocks that a change moves slide to their new place, from where they are on the screen now. The slide is added to what
+// a block does itself, so one that is still coming in goes on with that.
+const slides = new WeakMap();
+export function follow(blocks, still, change) {
+  const seen = (e) => e.isConnected && e.getClientRects().length > 0, was = still || calm() ? [] : blocks.filter(seen).map((e) => [e, e.getBoundingClientRect()]);
   change();
-  for (const e of list.children) {
-    const before = was.get(e);
-    e.getAnimations().forEach((a) => a.cancel());
-    if (before == null) { e.animate([{ opacity: 0, transform: 'translateY(-12px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: CSS.out }); continue; }
-    const off = before - e.getBoundingClientRect().top;
-    if (Math.abs(off) > 0.5) e.animate([{ transform: `translateY(${off}px)` }, { transform: 'none' }], { duration: 280, easing: CSS.out });
+  for (const [e, before] of was) {
+    if (!seen(e)) continue;
+    slides.get(e)?.cancel();
+    const after = e.getBoundingClientRect(), x = before.left - after.left, y = before.top - after.top;
+    if (Math.hypot(x, y) > 0.5) slides.set(e, e.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 280, easing: CSS.out, composite: 'add' }));
   }
+}
+// The rows of a list do the same. New rows drop in.
+export function glide(list, still, change) {
+  const had = new Set(list.children);
+  follow([...had], still, change);
+  if (still || calm() || !had.size) return;
+  for (const e of list.children) if (!had.has(e)) e.animate([{ opacity: 0, transform: 'translateY(-12px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: CSS.out });
 }
 
 // A finished figure breaks into its own pieces. They fly out from its middle, turn, fall and are gone in about a second.

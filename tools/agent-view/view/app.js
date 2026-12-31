@@ -42,7 +42,7 @@ function stateLine(a, now) {
 
 function drawList(now) {
   const rows = order(), keyOf = (r) => r.a?.id ?? `fold-${r.fold}`, list = $('#list');
-  glide(list, rows, keyOf, innerWidth < 860, () => sync(list, rows, keyOf, (r) => r.a
+  glide(list, innerWidth < 860, () => sync(list, rows, keyOf, (r) => r.a
     ? h('li', { class: r.sub ? 'agent sub' : 'agent' }, h('button', { type: 'button', onclick: (e) => pick(r.a.id, e) }, h('canvas', { class: 'tile', 'aria-hidden': 'true' }), h('span', { class: 'who' }, h('span', { class: 'name' }), h('span', { class: 'state' }), !r.sub && h('span', { class: 'project' }))))
     : h('li', { class: r.fold === 'closed' ? 'group all' : 'group' }, h('button', { type: 'button', onclick: () => { opened.has(r.fold) ? opened.delete(r.fold) : opened.add(r.fold); drawList(nowIs()); } }, icon('more', 16), h('span'))), (e, r) => {
     const b = e.firstChild;

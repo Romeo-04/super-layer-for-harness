@@ -40,7 +40,7 @@ export function side(host) {
     showChange(a, still);
 
     const list = a.files.slice(0, FILES), inUse = a.status === 'working' ? a.now?.target : null; files.el.hidden = !list.length;
-    glide(fileList, list, (f) => f.path, still, () => sync(fileList, list, (f) => f.path, () => h('li', {}, h('span', { class: 'name' }), h('span', { class: 'size' }), h('span', { class: 'where' })), (e, f) => {
+    glide(fileList, still, () => sync(fileList, list, (f) => f.path, () => h('li', {}, h('span', { class: 'name' }), h('span', { class: 'size' }), h('span', { class: 'where' })), (e, f) => {
       const [name, size, where] = e.children;
       put(name, base(f.path)); put(where, [folder(f.path, a.cwd), f.edits ? `changed ${times(f.edits)}` : 'read'].filter(Boolean).join(', '));
       put(size, f.isNew ? 'new' : f.added == null && f.removed == null ? '' : `+${f.added ?? 0} −${f.removed ?? 0}`);
@@ -48,7 +48,7 @@ export function side(host) {
     }));
 
     const did = [...a.acts].reverse().slice(0, STOPS); acts.el.hidden = !did.length;
-    glide(feed, did, (x) => x.id, still, () => sync(feed, did, (x) => x.id, () => h('li', {}, h('span', { class: 'stop' }), h('span', { class: 'did' }), h('span', { class: 'when' })), (e, x) => {
+    glide(feed, still, () => sync(feed, did, (x) => x.id, () => h('li', {}, h('span', { class: 'stop' }), h('span', { class: 'did' }), h('span', { class: 'when' })), (e, x) => {
       const [stop, words, when] = e.children, state = x.ok === false ? 'failed' : !x.end ? 'running' : 'ok';
       if (e.dataset.state !== state) { e.dataset.state = state; stop.replaceChildren(icon(x.kind, 14)); }
       put(words, `${x.label}${x.target ? ` ${base(x.target)}` : ''}${state === 'failed' ? ', failed' : ''}`);
@@ -56,7 +56,7 @@ export function side(host) {
     }));
 
     const { title, items } = notesOf(a), said = items.slice(0, NOTES); notes.el.hidden = !said.length; put(notes.el.firstChild, title);
-    glide(noteList, said, (x) => x, still, () => sync(noteList, said, (x) => x, (x) => h('li', {}, x)));
+    glide(noteList, still, () => sync(noteList, said, (x) => x, (x) => h('li', {}, x)));
     nothing.hidden = [change, files, acts, notes].some((x) => !x.el.hidden);
   }
   return {
