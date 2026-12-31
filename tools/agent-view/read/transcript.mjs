@@ -11,7 +11,7 @@ const OTHER = /^\{"type":"(?!(?:assistant|user|attachment|ai-title|custom-title|
 const WANTED = /"type":"(?:assistant|user|ai-title|custom-title|agent-name|pr-link|instructions|hook_[a-z_]+)"/;
 const SCOPE = { User: 'every project', Project: 'this project', Local: 'this project, only you', AutoMem: 'its memory', Managed: 'your organisation' };
 
-const fresh = (offset) => ({ offset, rest: Buffer.alloc(0), version: 0, open: new Map(), behind: new Map(), acts: [], files: new Map(), skills: new Map(), servers: new Map(), tools: new Map(), hooks: new Map(), rules: new Map(), checks: { ok: 0, failed: 0 }, spans: [], turn: null, plans: new Map(), steps: new Map(), marks: new Map() });
+const fresh = (offset) => ({ offset, rest: Buffer.alloc(0), open: new Map(), behind: new Map(), acts: [], files: new Map(), skills: new Map(), servers: new Map(), tools: new Map(), hooks: new Map(), rules: new Map(), checks: { ok: 0, failed: 0 }, spans: [], turn: null, plans: new Map(), steps: new Map(), marks: new Map() });
 const count = (map, key) => map.set(key, (map.get(key) ?? 0) + 1);
 
 export function follower({ first = FIRST } = {}) {
@@ -25,7 +25,7 @@ export function follower({ first = FIRST } = {}) {
       if (f.offset) {
         const quick = f, whole = fresh(0);
         f.cut = true;
-        f.whole = queue = queue.then(() => readOn(path, whole, size)).then(() => { if (known.get(path) === quick) known.set(path, Object.assign(whole, { version: quick.version + 1 })); }).catch(() => {});
+        f.whole = queue = queue.then(() => readOn(path, whole, size)).then(() => { if (known.get(path) === quick) known.set(path, whole); }).catch(() => {});
       }
     }
     if (size > f.offset) await readOn(path, f, size);
@@ -51,7 +51,6 @@ async function readOn(path, f, size) {
       }
       f.offset += bytesRead; f.rest = Buffer.from(all.subarray(at)); // the last line can be half written. A copy, or the whole piece would stay in memory
     }
-    f.version++;
   } finally { await h.close(); }
 }
 // A screenshot is stored as text, twice, up to 3 MB in one line. It is left out before the line is read.
