@@ -48,7 +48,7 @@ function drawList(now, still) {
     const b = e.firstChild;
     if (!r.a) { put(b.lastChild, r.text); b.setAttribute('aria-expanded', r.open); return; }
     const p = paintOf(r.a), on = r.a.id === chosen, over = r.a.status === 'closed' || r.a.status === 'done';
-    tile(b.querySelector('.tile'), r.a, r.sub ? 32 : 44, r.sub ? 40 : 56);
+    tile(b.querySelector('.tile'), r.a, r.sub ? 32 : 44, r.sub ? 40 : 56, still);
     put(b.querySelector('.name'), r.a.name); put(b.querySelector('.state'), stateLine(r.a, now)); if (!r.sub) put(b.querySelector('.project'), r.a.project);
     e.dataset.status = r.a.status; on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
     b.style.setProperty('--hot', r.a.status === 'needs' ? p.ask.wall : over ? p.deep : p.hot); b.style.setProperty('--on-hot', r.a.status === 'needs' ? p.ask.ink : over ? '#FFFFFF' : p.ink);

@@ -134,7 +134,7 @@ export function timeline({ pick, begin = 'first', quick = false }) {
       } else if (still && l.under) { l.under = null; dress(l.el, { '--wall': look.wall }); }
       put(l.call, l.agent.name); l.el.setAttribute('aria-label', l.agent.name); put(l.words, gist(l, now, l.open && l.climb.order.length > 0));
       l.el.toggleAttribute('data-open', l.open); l.el.dataset.lines = l.lines; l.open ? l.call.setAttribute('aria-current', 'true') : l.call.removeAttribute('aria-current');
-      l.mark.face(doing(l.agent), l.agent.status === 'working' && !!l.agent.now);
+      l.mark.face(doing(l.agent), l.agent.status === 'working' && !!l.agent.now, still);
       const next = order[i + 1], seen = moving && !l.fresh ? (next ? at(next, 'top') ?? 0 : v.rest) - at(l, 'top') : 0; // until the next lane has slid over its end
       const size = Math.ceil(Math.max(l.shape.tall, seen)); if (!fits(l.canvas, W, size)) { l.ctx = fit(l.canvas, W, size); l.size = size; }
       for (const r of l.kids) {

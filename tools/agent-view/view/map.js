@@ -75,7 +75,7 @@ export function map({ pick, begin = 'first', quick = false }) {
     sync(f.bits, list, (x) => x.key ?? x.id, (x) => x.id
       ? h('li', { class: 'kid' }, h('button', { type: 'button', onclick: (e) => pick(x.id, e) }, h('canvas', { 'aria-hidden': 'true' }), h('span', { class: 'name' })))
       : h('li', {}, h('span', { class: 'name' }), h('span', { class: 'detail' })), (e, x) => {
-      if (x.id) { tile(e.querySelector('canvas'), x, 24, 30); return put(e.querySelector('.name'), x.name); }
+      if (x.id) { tile(e.querySelector('canvas'), x, 24, 30, still); return put(e.querySelector('.name'), x.name); }
       put(e.firstChild, x.name); put(e.lastChild, x.detail ?? '');
     });
     [f.note, f.steps, f.top, f.bits, f.text].forEach((e) => { e.hidden = !e.firstChild; });
@@ -115,7 +115,7 @@ export function map({ pick, begin = 'first', quick = false }) {
     if (said && said !== t.title && !still && !first) words.title.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: CSS.out });
     sync(ways, manner(agent), (x) => x, (x) => h('li', {}, x));
     put(model, modelName(agent.model)); put(load, agent.context ? `${Math.round(agent.context / 1e3)}k tokens` : ''); load.parentNode.hidden = !agent.context; heart.dataset.size = q * 2 - line > 150 ? 'big' : 'small';
-    mark.face(t.face, agent.status === 'working' && !!agent.now);
+    mark.face(t.face, agent.status === 'working' && !!agent.now, still);
     makeRoom(had);
     if (measure()) time.set({});
     tint(next, still || first);
@@ -180,7 +180,7 @@ export function map({ pick, begin = 'first', quick = false }) {
 
   // The middle gets another wall: it spreads from the badge, and the line changes its colours with it.
   function tint(next, still) {
-    if (look?.wall === next.wall) return;
+    if (look?.wall === next.wall && !(still && under)) return;
     const old = look; look = next;
     if (!old || still || !geo) { under = null; self.style.setProperty('--wall', next.wall); return time.set({ tint: 1 }); }
     self.style.setProperty('--wall', old.wall); under = old; from = tipNow(); v.tint = 0;

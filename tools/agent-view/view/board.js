@@ -58,13 +58,13 @@ export function badge() {
   return {
     el,
     at(p) { el.style.transform = `translate(${p.x}px, ${p.y}px)`; },
-    face(name, busy) {
+    face(name, busy, still) {
       el.toggleAttribute('data-busy', !!busy);
       if (face.dataset.icon === name) return;
       face.dataset.icon = name;
       const old = [...face.children], fresh = icon(name, 24);
       face.append(fresh);
-      if (!old.length || calm()) return old.forEach((e) => e.remove());
+      if (!old.length || still || calm()) return old.forEach((e) => e.remove());
       fresh.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: CSS.out });
       old.forEach((e) => { e.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.8)' }], { duration: 110, fill: 'forwards' }).finished.then(() => e.remove(), () => e.remove()); });
     },
@@ -133,13 +133,13 @@ export function board() {
 }
 
 // An agent's figure on a small tile. When the figure changes, its line writes the new one, so the eye catches it in a list too.
-export function tile(canvas, a, w, tall) {
+export function tile(canvas, a, w, tall, still) {
   const fig = figureOf(a), paint = paintOf(a), look = a.status === 'needs' ? paint.ask : { stripes: paint.stripes, wall: a.status === 'closed' || a.status === 'done' ? paint.deep : paint.hot }, key = `${fig} ${look.wall}`;
   const same = canvas.dataset.drawn === key; if (same && fits(canvas, w, tall)) return;
   const first = same || !canvas.dataset.drawn; canvas.dataset.drawn = key; canvas.style.background = look.wall;
   const ctx = fit(canvas, w, tall), room = widthOf(fig) + 21, scale = Math.min((tall - 8) / 140, (w - 6) / room), x = (w - room * scale) / 2 + 10.5 * scale, y = (tall - 140 * scale) / 2 + 10.5 * scale;
   const picture = place(fig, { x, y, scale, step: 0.6 });
-  if (first || calm()) return write(ctx, picture, look);
+  if (first || still || calm()) return write(ctx, picture, look);
   const time = clock((v) => { if (canvas.dataset.drawn !== key) return; ctx.clearRect(0, 0, w, tall); write(ctx, picture, look, reach(picture.strokes, v.share)); });
   time.set({ share: 0 }); time.go('share', 1, 620, { ease: HAND });
 }

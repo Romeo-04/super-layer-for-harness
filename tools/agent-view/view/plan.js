@@ -131,14 +131,14 @@ export function stage({ pick, begin = 'first', quick = false }) {
   }
 
   // Opens a band and says whether it is a new one. A band that is still closing gets its words and its figure back.
-  function openUpBand(b) {
+  function openUpBand(b, stay) {
     if (b.open) return false;
     const { closing } = b; b.closing = null; clearTimeout(closing?.timer);
     if (closing && !closing.shattered) {
       // New fades from what is on the screen now: a running one that is turned round shows its end for a moment.
       const words = closing.fades.map(({ effect: { target } }) => { const { opacity, transform } = getComputedStyle(target); return [target, { opacity, transform }]; });
       closing.fades.forEach((a) => a.cancel());
-      words.forEach(([e, from]) => e.animate([from, { opacity: 1, transform: 'none' }], { duration: 200, easing: CSS.out }));
+      if (!stay) words.forEach(([e, from]) => e.animate([from, { opacity: 1, transform: 'none' }], { duration: 200, easing: CSS.out }));
       closing.el.querySelector('.badge').style.visibility = '';
       b.open = closing; return false;
     }
@@ -174,7 +174,7 @@ export function stage({ pick, begin = 'first', quick = false }) {
     fillHead(head);
 
     // The words stand beside the figure, or above it when the open band is taller than it is wide.
-    const openKey = m.open === 'solo' || m.open === 'end' ? m.open : `s${m.open}`, b = bands.get(openKey) ?? band(openKey), opening = openUpBand(b);
+    const openKey = m.open === 'solo' || m.open === 'end' ? m.open : `s${m.open}`, b = bands.get(openKey) ?? band(openKey), opening = openUpBand(b, stay);
     const o = b.open, { words: w } = o, spare = H - head.tall - m.helpers.length * HELPER - Math.min(6, n) * ROW, beside = !narrow && H > 0 && spare < W * 0.95;
     w.el.style.width = `${Math.round(W * (beside ? widthRoom(t.figure, W) : 1) - left - (narrow ? 20 : 24))}px`;
     const fresh = opening || o.key !== `${t.figure}`; o.key = `${t.figure}`;
@@ -235,11 +235,11 @@ export function stage({ pick, begin = 'first', quick = false }) {
     }
     if ((opening || turned) && !stay && how !== 'first') w.enter(forward ? 240 : 90);
     o.brush.size(W, Math.max(H, place.open.tall, 720));
-    o.brush.face(t.face, agent.status === 'working' && !!agent.now && m.open === m.live);
+    o.brush.face(t.face, agent.status === 'working' && !!agent.now && m.open === m.live, stay);
     const forks = m.helpers.map((k, j) => ({ x: forkX(j, m.helpers.length, line), width: forkWide(line), stripes: paintOf(k).stripes }));
     o.brush.show({ figure: t.figure, look, H: place.open.tall, scale, forks, top: beside ? 0 : wordsTall }, stay ? 'jump' : opening ? 'write' : 'change', how === 'first' ? 120 : forward ? 380 : 0, quick && how === 'first' ? 560 : 780)
       .then((written) => { if (written && forward && m.live === 'end' && bands.get('end')?.open === o) finale(b, look); });
-    if (seen !== agent.now?.id && was && !fresh && agent.now && m.open === m.live) o.brush.pulse();
+    if (seen !== agent.now?.id && was && !fresh && !stay && agent.now && m.open === m.live) o.brush.pulse();
     seen = agent.now?.id;
     if (stay || how === 'first') { void root.offsetHeight; root.classList.remove('still'); }
     // The row that had the focus is folded away, or its step stands open now: then the open step gets it.
