@@ -21,7 +21,7 @@ you close it. http://127.0.0.1:4517/?demo shows the same page with made-up agent
 |---|---|
 | **Plan** | What is this agent doing, and how far is it? Each step is a band of colour. The painted line runs down through the finished steps and writes the number of the current one. Click a step to see what was done in it. |
 | **Map** | Which parts of the harness does it use? On the left is what it was told: your request, the rules and skills, the plan. On the right is what it uses: tools, files, checks, servers, helpers and hooks. The line runs to the part in use. |
-| **Timeline** | What do all agents do at the same time? Each line runs from left to right and climbs one level with every finished step. A helper branches off from the agent that sent it. |
+| **Timeline** | What do all agents do at the same time? Each line runs from left to right and climbs one level with every finished step. A helper branches off from the agent that sent it. Point at a lane to see the time, the step and the action there. On a touch screen, tap the lane that is open. |
 
 The big sign says where an agent stands:
 
@@ -58,8 +58,8 @@ checkboxes, its first list shows as notes.
 
 The page shows your real work: requests, file names and lines of code. Only this computer can open it.
 Never copy it into a message, a commit or a screenshot. Use `?demo` for a picture to share.
-Keys of a well-known form show as "(hidden)", and so does the code of a file such as `.env`. Do not rely on it: a
-password of your own looks like any other word.
+Keys of a well-known form show as "(hidden)", and so does the code of a file such as `.env`. Do not rely
+on it: a password of your own looks like any other word.
 
 ## When something looks wrong
 
