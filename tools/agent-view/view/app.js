@@ -44,7 +44,7 @@ function drawList(now, still) {
   const rows = order(), keyOf = (r) => r.a?.id ?? `fold-${r.fold}`, list = $('#list');
   glide(list, still, () => sync(list, rows, keyOf, (r) => r.a
     ? h('li', { class: r.sub ? 'agent sub' : 'agent' }, h('button', { type: 'button', onclick: (e) => pick(r.a.id, e) }, h('canvas', { class: 'tile', 'aria-hidden': 'true' }), h('span', { class: 'who' }, h('span', { class: 'name' }), h('span', { class: 'state' }), !r.sub && h('span', { class: 'project' }))))
-    : h('li', { class: r.fold === 'closed' ? 'group all' : 'group' }, h('button', { type: 'button', onclick: (e) => { opened.has(r.fold) ? opened.delete(r.fold) : opened.add(r.fold); drawList(nowIs(), !e.detail); } }, icon('more', 16), h('span'))), (e, r) => {
+    : h('li', { class: r.fold === 'closed' ? 'group all' : 'group' }, h('button', { type: 'button', onclick: (e) => { opened.has(r.fold) ? opened.delete(r.fold) : opened.add(r.fold); e.detail ? drawList(nowIs()) : draw(null, 'still'); } }, icon('more', 16), h('span'))), (e, r) => {
     const b = e.firstChild;
     if (!r.a) { put(b.lastChild, r.text); b.setAttribute('aria-expanded', r.open); return; }
     const p = paintOf(r.a), on = r.a.id === chosen, over = r.a.status === 'closed' || r.a.status === 'done';
@@ -67,7 +67,7 @@ function pick(id, event) {
 function turn(next, event) {
   if (next === view) return;
   const names = Object.keys(VIEWS), right = names.indexOf(next) > names.indexOf(view);
-  view = next; writeAddress(); draw(event.detail ? right ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' : null);
+  view = next; writeAddress(); event.detail ? draw(right ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)') : draw(null, 'still');
 }
 const panel = side($('#side')), tabs = Object.entries(VIEWS).map(([v, { name }]) => h('button', { type: 'button', onclick: (e) => turn(v, e) }, name));
 $('.tabs').append(...tabs);
@@ -86,13 +86,19 @@ function wipe(old, next, was, from, away) {
   (away ? old : next).el.animate(frames.map((clipPath) => ({ clipPath })), { duration: 380, easing: CSS.out }).finished.then(over, over);
 }
 
-// from: the shape that a new view opens from, or 'top'. how: 'still' puts everything in its place at once.
+// from: the shape that a new view opens from, or 'top'. how: 'still' puts everything in its place at once, and so does the first picture.
 function draw(from, how) {
+  const page = document.body, still = how === 'still' || !shown;
+  page.classList.toggle('still', still);
+  change(from, how);
+  if (still) { void page.offsetHeight; page.classList.remove('still'); }
+}
+function change(from, how) {
   const now = nowIs(), a = state.agents.find((x) => x.id === chosen) ?? order().find((r) => r.a)?.a;
   if (a && a.id !== chosen) { chosen = a.id; writeAddress(); }
   const { make, all, wide = false } = VIEWS[view], key = all ? view : `${view} ${a?.id}`, old = shown?.key !== key && shown?.s, was = old && pin(old.el, old.el.getBoundingClientRect()), page = document.body, wasWide = page.hasAttribute('data-wide');
   page.dataset.view = view; page.toggleAttribute('data-wide', wide); $('#side').inert = wide;
-  drawTally(); drawViews(a, !from); drawList(now, how === 'still');
+  drawTally(); drawViews(a); drawList(now, how === 'still');
   if (!a) return empty();
   const other = panel.shows !== a.id;
   if (shown?.key !== key) {
@@ -120,12 +126,10 @@ function drawTally() {
   document.title = needs ? `(${needs}) Agent view` : 'Agent view';
 }
 // The stripes of the chosen agent stand under the chosen view, and slide to another one.
-function drawViews(a, still) {
+function drawViews(a) {
   const on = tabs[Object.keys(VIEWS).indexOf(view)], line = $('.under'), side = 8; // the space beside the word
   tabs.forEach((e) => e.setAttribute('aria-pressed', e === on));
   dress(line, { ...lineOf(paintOf(a)), transform: `translateX(${on.offsetLeft + side}px) scaleX(${(on.offsetWidth - 2 * side) / 100})` });
-  if (still && line.dataset.at !== view) { line.style.transition = 'none'; void line.offsetWidth; line.style.transition = ''; }
-  line.dataset.at = view;
 }
 
 // ---- Where the state comes from ------------------------------------------------------------------
@@ -151,7 +155,7 @@ async function madeUp() {
   if (fixed == null) setInterval(() => take(demo(from + (Date.now() - begun) / 1e3)), 250);
   Object.assign(window, { play: (t) => take(demo(t)) });
 }
-readAddress(); addEventListener('hashchange', () => { readAddress(); if (state) draw(); });
+readAddress(); addEventListener('hashchange', () => { readAddress(); if (state) draw(null, 'still'); });
 asked.has('demo') ? madeUp() : live();
 // Times go on between two messages, but not when nobody knows whether the agents still work.
 let pixels = devicePixelRatio;
