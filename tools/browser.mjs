@@ -9,11 +9,11 @@ import { pathToFileURL } from 'node:url';
 // The address of a page, or null when `a` is not a URL and not a file.
 export const address = (a) => /^(https?|file):/.test(a) ? a : existsSync(a) ? pathToFileURL(resolve(a)).href : null;
 
-const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+export const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // A new folder in the temporary folder. It also deletes the old ones of the same tool: Windows can hold the files of
 // a closed browser for a while, so an earlier run could not always do that itself.
-function scratch(name) {
+export function scratch(name) {
   const old = readdirSync(tmpdir()).filter((n) => n.startsWith(`${name}-`) && /^\w{6}$/.test(n.slice(name.length + 1)));
   for (const d of old.map((n) => join(tmpdir(), n))) {
     try { if (Date.now() - statSync(d).mtimeMs > 10 * 60e3) rmSync(d, { recursive: true, force: true }); } catch { /* still held: a later run gets it */ }
@@ -97,8 +97,8 @@ async function connect(browser) {
   return { send, once, on };
 }
 
-// Opens a page and waits until it is loaded.
-async function openPage({ send, once, on }, url, { width, height }) {
+// Opens a page and waits until it is loaded. `motion` lets its animations run. `first` can prepare the page before it loads.
+async function openPage({ send, once, on }, url, { width, height, motion = false, first }) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   const page = (method, params) => send(method, params, sessionId);
@@ -119,7 +119,8 @@ async function openPage({ send, once, on }, url, { width, height }) {
   await page('Runtime.enable');
   await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width <= 480 });
   // Entrance animations would otherwise be captured halfway through.
-  await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion ? 'no-preference' : 'reduce' }] });
+  await first?.(page);
   const loaded = once('Page.loadEventFired', sessionId);
   const nav = await page('Page.navigate', { url });
   if (nav.errorText) throw new Error(`${url}: ${nav.errorText}`);
@@ -131,12 +132,13 @@ async function openPage({ send, once, on }, url, { width, height }) {
   };
   const status = await evaluate(`performance.getEntriesByType('navigation')[0]?.responseStatus ?? 0`);
   if (status >= 400) throw new Error(`${url} answered HTTP ${status}`);
+  const loading = () => open.size > 0;
   const settle = async () => {
     for (const end = Date.now() + 15000; Date.now() < end;) {
-      if (!open.size && Date.now() - quietSince > 600) return true;
+      if (!loading() && Date.now() - quietSince > 600) return true;
       await sleep(100);
     }
     return false;
   };
-  return { page, evaluate, settle, errors, close: () => send('Target.closeTarget', { targetId }) };
+  return { page, evaluate, settle, loading, errors, on: (fn) => on(sessionId, fn), close: () => send('Target.closeTarget', { targetId }) };
 }

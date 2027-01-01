@@ -43,6 +43,7 @@ file.
 | `adapters/chatgpt.md` | How each step maps to ChatGPT or Codex. |
 | `tools/ui-check.mjs` | Measures a page in Chrome or Edge and lists its faults. Needs Node 22 and nothing else. |
 | `tools/ui-probe.js` | The same measurement, to run inside a page behind a login. |
+| `tools/ui-gif.mjs` | Films a page into a small GIF, for a change that pictures cannot show. Needs Node 22 and `ffmpeg`. |
 | `tools/browser.mjs` | The part of the tools that runs Chrome or Edge without a window. |
 | `tools/agent-view/` | The agent view. Needs Node 22 and nothing else. Its look is in its `DESIGN.md`. |
 | `docs/architecture/agent-view.md` | How the agent view works, with diagrams and the trace of one change. |
