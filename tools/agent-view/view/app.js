@@ -68,7 +68,8 @@ function pick(id, event) {
 function turn(next, event) {
   if (next === view) return;
   const names = Object.keys(VIEWS), right = names.indexOf(next) > names.indexOf(view);
-  view = next; writeAddress(); event.detail ? draw(right ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)') : draw(null, 'still');
+  view = next; writeAddress(); if (!state) return drawViews(); // no agents yet: the first ones open in this view
+  event.detail ? draw(right ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)') : draw(null, 'still');
 }
 const panel = side($('#side')), tabs = Object.entries(VIEWS).map(([v, { name }]) => h('button', { type: 'button', onclick: (e) => turn(v, e) }, name));
 $('.tabs').append(...tabs);
