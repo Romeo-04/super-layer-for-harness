@@ -50,6 +50,8 @@ one.
 ### 4. Build
 - Do the Act lane without stopping. Follow `WORKFLOW.md` for code.
 - Do only what was asked. Offer the rest in one line.
+- For work with three or more steps, keep a progress file and tick each step at the moment it is
+  done. `templates/progress.md`, beside this file, says how.
 
 ### 5. Prove
 - Check the result where the person will use it: the running app, the live address, the real draft.
