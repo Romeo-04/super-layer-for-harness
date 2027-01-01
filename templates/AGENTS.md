@@ -40,8 +40,9 @@ one, say so and add a dated amendment. Do not edit its history.
   `{kit path}/templates/progress.md`. Never commit it.
 - Architecture notes live in `docs/architecture/`. Update the note in the same change as the code.
 - Every pull request names its issue.
-- A change a person sees carries a recording of its test run. A frontend pull request embeds
-  screenshots of each changed screen, committed under `docs/screenshots/` and linked by commit hash.
+- A frontend pull request embeds screenshots of each changed screen, committed under
+  `docs/screenshots/` and linked by commit hash. It rarely needs a GIF: `{kit path}/WORKFLOW.md`
+  says when.
 - Docs change in the same change as the code.
 - Make atomic commits: one logical change per commit, with its tests and docs, and the checks
   passing at every commit. Commit a refactor apart from a behaviour change. Stage by path.

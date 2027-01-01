@@ -60,7 +60,7 @@ most expensive one.
   change. A test that passes either way proves nothing.
 - A machine failure (memory, disk, network) is not a code failure. Free the resource, then run the
   steps one at a time. Do not loop.
-- Never skip the review, the recording or the project's own gate to save time.
+- Never skip the review, the screenshots or the project's own gate to save time.
 
 ## 8. Keep the docs true
 
@@ -72,8 +72,8 @@ most expensive one.
 
 - Commit in atomic units. Follow "Atomic commits" below.
 - Push, then open a pull request from `templates/pr-body.md`.
-- A change that alters what a person sees carries a recording of the test run, or says plainly why
-  it does not. For frontend changes, follow "Screenshots for frontend changes" below.
+- A change that alters what a person sees carries screenshots. Follow "Screenshots for frontend
+  changes" below. A GIF is the exception, and the section after it says when.
 - Follow the project's rule on commit trailers and attribution. Do not add one the project forbids.
 - Never merge a pull request that a human has not reviewed. Never force-push without a separate
   go-ahead. Never print or commit a secret.
@@ -126,6 +126,26 @@ assets. Its pull request carries screenshots. No reviewer has to run the branch 
 6. Check that the images render on the pull request page before handing it to a human.
 
 A change with no visible effect says "No screen change." in "Test runs".
+
+### A GIF, only when pictures cannot show the change
+
+Screenshots are the default. Decide this yourself, without asking. Make a GIF only when both are
+true:
+
+1. The change is the movement itself: a drag, a swipe, a move between two screens, an animation with
+   several steps, or a page that updates while the person watches.
+2. A reviewer could not judge it from two screenshots and one sentence.
+
+So these get screenshots: a colour, a text, a layout, a hover or press effect, a fade, a short
+slide, a spinner, and a fix whose end state shows the result.
+
+When both are true, run this command. It films the page and saves a small GIF:
+
+`node {kit}/tools/ui-gif.mjs http://localhost:3000/board docs/screenshots/move-card.gif "drag .card to .done"`
+
+`{kit}` is the folder of this file, and `--help` lists the steps. A pull request has at most one
+GIF. Commit and embed it like a screenshot, with alt text that says what moves. Where the command
+cannot run, use screenshots and say so.
 
 ## 10. Receive the hand-back
 
