@@ -63,6 +63,8 @@ when the person has approved them.
 - Put the riskiest slice first. Put a refactor that makes the change easy in its own slice before
   the change.
 - Give each slice its check and the slices it waits for.
+- Write the plan in a progress file, from `templates/progress.md`: the slices, then the proof, the review
+  and the delivery. The person follows it in `AGENT-VIEW.md`.
 - A rename or type change that breaks the whole codebase at once is the exception: add the new form,
   move the callers in batches, then delete the old form.
 
@@ -78,6 +80,7 @@ when the person has approved them.
 - Every changed line traces to the request. Match the existing style. Report unrelated problems
   instead of fixing them.
 - Make an operation that changes state safe to run twice.
+- Tick the slice in the progress file at the moment it is done.
 
 **Done when** the slice's check passes and the narrow checks are green. Only then start the next
 slice.

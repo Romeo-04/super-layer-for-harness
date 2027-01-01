@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Agent view</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23FF4A1C'/%3E%3Cpath d='M4 0v10a2 2 0 0 0 2 2h10' fill='none' stroke='%23FFF1DC' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="view.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<nav class="agents" aria-label="Agents">
+  <h1 class="app">Agent view</h1>
+  <p class="tally" id="tally">Looking for agents</p>
+  <div class="views"><div class="tabs" role="group" aria-label="View"></div><i class="under"></i></div>
+  <ul class="list" id="list"></ul>
+</nav>
+<main id="main"></main>
+<aside class="side" id="side" aria-label="Details"></aside>
+<p class="lost" id="lost" role="status"></p>
+<noscript>This page needs JavaScript to show the agents.</noscript>
+</body>
+</html>

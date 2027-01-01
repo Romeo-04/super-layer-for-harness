@@ -17,7 +17,9 @@ Follow `WORKFLOW.md` in `{path to this kit}`. In short:
    decide.
 2. Open one issue per unit of work. Assign it to me.
 3. Split into independent units. Fan out only when each unit is longer than about 15 minutes and
-   touches different files. Check disk and memory first.
+   touches different files. Check disk and memory first. Write the units as the steps of a progress file,
+   from `templates/progress.md`, and tick each one when its pull request is ready. I follow it in
+   `AGENT-VIEW.md`.
 4. Give each agent its own branch and worktree. Never let two agents edit one checkout.
 5. Write each brief from `templates/brief.md`. Use the cheapest model that can do the job. Use the
    strongest model for review.
