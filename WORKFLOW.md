@@ -73,7 +73,7 @@ most expensive one.
 - Commit in atomic units. Follow "Atomic commits" below.
 - Push, then open a pull request from `templates/pr-body.md`.
 - A change that alters what a person sees carries screenshots. Follow "Screenshots for frontend
-  changes" below. A GIF is the exception, and the section after it says when.
+  changes" below. A change that has an animation also carries a GIF: see the section after it.
 - Follow the project's rule on commit trailers and attribution. Do not add one the project forbids.
 - Never merge a pull request that a human has not reviewed. Never force-push without a separate
   go-ahead. Never print or commit a secret.
@@ -127,25 +127,19 @@ assets. Its pull request carries screenshots. No reviewer has to run the branch 
 
 A change with no visible effect says "No screen change." in "Test runs".
 
-### A GIF, only when pictures cannot show the change
+### A GIF for every change that has an animation
 
-Screenshots are the default. Decide this yourself, without asking. Make a GIF only when both are
-true:
+When a change has an animation, record it as a GIF, without asking. An animation is anything that
+moves on the screen: a drag, a swipe, a slide, or a page that updates while the person watches. No
+animation: screenshots, and no GIF.
 
-1. The change is the movement itself: a drag, a swipe, a move between two screens, an animation with
-   several steps, or a page that updates while the person watches.
-2. A reviewer could not judge it from two screenshots and one sentence.
-
-So these get screenshots: a colour, a text, a layout, a hover or press effect, a fade, a short
-slide, a spinner, and a fix whose end state shows the result.
-
-When both are true, run this command. It films the page and saves a small GIF:
+This command films the page and saves a small GIF:
 
 `node {kit}/tools/ui-gif.mjs http://localhost:3000/board docs/screenshots/move-card.gif "drag .card to .done"`
 
-`{kit}` is the folder of this file, and `--help` lists the steps. A pull request has at most one
-GIF. Commit and embed it like a screenshot, with alt text that says what moves. Where the command
-cannot run, use screenshots and say so.
+`{kit}` is the folder of this file, and `--help` lists the steps. Commit and embed the GIF like a
+screenshot, with alt text that says what moves. Where the command cannot run, use screenshots and
+say so.
 
 ## 10. Receive the hand-back
 

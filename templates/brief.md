@@ -51,7 +51,7 @@ the checks passing at each commit (WORKFLOW.md, "Atomic commits"). Use `{prefix}
 number in each subject. Stage by path, never with `git add -A`. Push. Open a pull request against
 `{base}` from `templates/pr-body.md`. For a frontend change, commit screenshots under
 `docs/screenshots/` and embed them in "Test runs" by full commit hash (WORKFLOW.md, "Screenshots
-for frontend changes"). It rarely needs a GIF: the section after that one says when, and you decide.
+for frontend changes"). If it has an animation, add a GIF too: the section after that one says how.
 Do not merge. Do not force-push. No secrets in output or commits. {Attribution rule.}
 
 **Report.** Under 200 words: pull request URL, what shipped, checks run and their results, anything

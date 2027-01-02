@@ -26,9 +26,9 @@ Follow `WORKFLOW.md` in `{path to this kit}`. In short:
 6. Require narrow checks while working, and the full gate once at the end. Require that each new
    test can fail.
 7. Require docs in the same change, and a pull request that names its issue. A frontend pull request
-   embeds screenshots of each changed screen, linked by commit hash. The agent that builds it
-   decides if it also needs a GIF. Require atomic commits: one logical change per commit, each one
-   passing the narrow checks.
+   embeds screenshots of each changed screen, linked by commit hash. A change that has an animation
+   also gets a GIF. Require atomic commits: one logical change per commit, each one passing the
+   narrow checks.
 8. Merge only after I review the pull request and say so for that pull request. Never
    force-push. Never print or commit a secret. Never add attribution the project forbids.
 9. When an agent reports, check its claims against its branch. Tell me what shipped, what was

@@ -23,8 +23,8 @@ Closes #{N}
 phone width when the layout changes. Commit images under docs/screenshots/ and embed by full
 commit hash: ![Screen, state](https://github.com/{owner}/{repo}/blob/{full-sha}/docs/screenshots/{name}.png?raw=true)
 See WORKFLOW.md, "Screenshots for frontend changes".
-If the change moves, decide with "A GIF, only when pictures cannot show the change", same file.
-If it moves and gets no GIF, say in one sentence why pictures are enough.
+If the change has an animation, add a GIF of it: "A GIF for every change that has an animation",
+same file.
 If nothing that a person sees changes: "No screen change."}
 
 ## Stacked on / conflicts
