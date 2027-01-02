@@ -269,7 +269,8 @@ function encode(seen, work) {
     writeFileSync(join(work, 'places.txt'), shots.map(({ x, y }, n) => `${n * ms / 1e3} overlay x ${Math.round(x - box.x - HOT)}, overlay y ${Math.round(y - box.y - HOT)};`).join('\n'));
     const input = Buffer.concat(shots.map((s) => s.data));
     const read = ['-f', 'image2pipe', '-c:v', 'png', '-framerate', `1000/${ms}`, '-i', '-', '-i', 'pointer.png'];
-    const draw = `[0]crop=${box.width}:${box.height}:${box.x}:${box.y},sendcmd=f=places.txt[page];[page][1]overlay,scale='min(iw,${widest})':-1:flags=lanczos`;
+    // An overlay halves the detail of the colours when it is not told to use RGB. That smudges small letters and makes the file larger.
+    const draw = `[0]crop=${box.width}:${box.height}:${box.x}:${box.y},sendcmd=f=places.txt[page];[page][1]overlay=format=rgb,scale='min(iw,${widest})':-1:flags=lanczos`;
     // First the 256 colours, then the GIF. In one go, ffmpeg would keep every picture in memory until it has the colours.
     ffmpeg([...read, '-filter_complex', `${draw},palettegen`, '-frames:v', '1', '-update', '1', 'colours.png'], work, input);
     ffmpeg([...read, '-i', 'colours.png', '-filter_complex', `${draw}[film];[film][2]paletteuse=dither=none:diff_mode=rectangle`, '-final_delay', '100', 'film.gif'], work, input);

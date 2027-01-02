@@ -26,9 +26,11 @@ const film = (what, ...more) => new Promise((ok) => {
 });
 
 const times = (gif) => spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', gif], { encoding: 'utf8' }).stdout.trim().split(/\s+/).map((t) => Math.round(parseFloat(t) * 1e3));
+// Three bytes for each pixel, picture after picture.
+const decode = (gif, ...more) => spawnSync('ffmpeg', ['-v', 'error', '-i', gif, '-fps_mode', 'passthrough', ...more, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 2 ** 30 }).stdout;
 // Where the blue box is in each picture, at the height `y`: [time in ms, left edge].
 function track(gif, y, width = 600) {
-  const raw = spawnSync('ffmpeg', ['-v', 'error', '-i', gif, '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 2 ** 30 }).stdout;
+  const raw = decode(gif);
   return times(gif).map((t, n) => {
     const row = (n * 300 + y) * width * 3;
     let x = 0;
@@ -63,6 +65,15 @@ test('a movement takes as long in the GIF as on the page', { skip }, async () =>
     const ms = crossing(track(gif, y));
     assert.ok(ms >= 240 && ms <= 420, `${name}: 320 px take ${ms} ms in the GIF, and 320 ms on the page`);
   }
+});
+
+test('the GIF has the colours of the page, also in a line of one pixel', { skip }, async () => {
+  const { code, said, gif } = await film(`<b id="box"></b><p style="margin: 0; height: 100px; transform: translateY(100px); background: repeating-linear-gradient(90deg, #f00 0 1px, #00f 1px 2px)"></p>`,
+    '--real-time', 'js box.style.left = "400px"');
+  assert.equal(code, 0, said);
+  const [red, blue] = [[255, 0, 0], [0, 0, 255]];
+  const row = [...decode(gif, '-vf', 'crop=4:1:100:150', '-frames:v', '1')];
+  assert.deepEqual(row.map((v) => Math.round(v / 255) * 255), [red, blue, red, blue].flat(), `these are the colours: ${row}`);
 });
 
 test('when nothing moves there is no GIF, and a blinking text cursor is not a movement', { skip }, async () => {
