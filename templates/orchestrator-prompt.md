@@ -25,9 +25,9 @@ Follow `WORKFLOW.md` in `{path to this kit}`. In short:
    strongest model for review.
 6. Require narrow checks while working, and the full gate once at the end. Require that each new
    test can fail.
-7. Require docs in the same change, a pull request that names its issue, and a recording for any
-   change a person sees. A frontend pull request embeds screenshots of each changed screen, linked
-   by commit hash. Require atomic commits: one logical change per commit, each one passing the
+7. Require docs in the same change, and a pull request that names its issue. A frontend pull request
+   embeds screenshots of each changed screen, linked by commit hash. A change that has an animation
+   also gets a GIF. Require atomic commits: one logical change per commit, each one passing the
    narrow checks.
 8. Merge only after I review the pull request and say so for that pull request. Never
    force-push. Never print or commit a secret. Never add attribution the project forbids.

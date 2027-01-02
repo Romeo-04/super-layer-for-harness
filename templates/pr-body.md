@@ -23,7 +23,9 @@ Closes #{N}
 phone width when the layout changes. Commit images under docs/screenshots/ and embed by full
 commit hash: ![Screen, state](https://github.com/{owner}/{repo}/blob/{full-sha}/docs/screenshots/{name}.png?raw=true)
 See WORKFLOW.md, "Screenshots for frontend changes".
-If none: "No screen change." or one sentence on why there is no recording.}
+If the change has an animation, add a GIF of it: "A GIF for every change that has an animation",
+same file.
+If nothing that a person sees changes: "No screen change."}
 
 ## Stacked on / conflicts
 {Base branch if stacked. Other open pull requests that edit the same files.}
